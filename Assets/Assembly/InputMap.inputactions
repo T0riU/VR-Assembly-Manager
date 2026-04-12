@@ -1,0 +1,175 @@
+{
+    "version": 1,
+    "name": "InputMap",
+    "maps": [
+        {
+            "name": "Edit",
+            "id": "fbfcb793-6b08-47ca-8d3b-94fee74cac36",
+            "actions": [
+                {
+                    "name": "Freeze [X]",
+                    "type": "Button",
+                    "id": "05112927-4597-41cc-b9e8-a0922687d562",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Parameters [Y]",
+                    "type": "Button",
+                    "id": "3530b435-e3dd-4270-88a8-67fdbe45d4d8",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Assembly [Joystick Press Left]",
+                    "type": "Button",
+                    "id": "51704770-adef-458d-b920-6c69abc2071b",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "UI joystick [Joystick Right]",
+                    "type": "Value",
+                    "id": "f5c2acc8-b7f6-496b-b835-2e0c34b0f23d",
+                    "expectedControlType": "Vector2",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Delete Point [B]",
+                    "type": "Button",
+                    "id": "c9728ce5-e18c-4e93-baea-142c787df911",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Add Point [A]",
+                    "type": "Button",
+                    "id": "66f46052-1bc7-4ca9-9c60-3b078d511fe0",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Confirm [A]",
+                    "type": "Button",
+                    "id": "fbcbc4b6-5e56-4651-805f-a72765f21452",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Snap Edit [Joystick Press Right]",
+                    "type": "Button",
+                    "id": "04c2c047-bf57-467d-b8cc-4139911f8d51",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "6d9a6ad2-23f1-4448-b43e-d8484c6d27ee",
+                    "path": "<XRController>{LeftHand}/{PrimaryButton}",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Freeze [X]",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "2596b1db-56c0-441e-a2bc-16124b6dfbf2",
+                    "path": "<XRController>{LeftHand}/{SecondaryButton}",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Parameters [Y]",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "0756c4e3-29ab-4de7-8231-5989ceb66a4d",
+                    "path": "<XRController>{LeftHand}/{primary2DAxisClick}",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Assembly [Joystick Press Left]",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "0cf8fee0-15d4-4e30-9144-b89ded7b5a20",
+                    "path": "<XRController>{LeftHand}/{primary2DAxis} ",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "UI joystick [Joystick Right]",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "29f73d19-8df7-4756-ac9b-99f203d8e913",
+                    "path": "<XRController>{RightHand}/{secondaryButton}",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Delete Point [B]",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "2cfdedf3-3489-4c19-b9de-56fc72012c2f",
+                    "path": "<XRController>{RightHand}/{primaryButton} ",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Add Point [A]",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "8e36f715-1cdc-4dd1-83f1-517b665abc42",
+                    "path": "<XRController>{RightHand}/{primaryButton} ",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Confirm [A]",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "ad3e67ab-fed8-467a-aa3a-e0c21b37bbf0",
+                    "path": "<XRController>{RightHand}/{primary2DAxisClick} ",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Snap Edit [Joystick Press Right]",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        }
+    ],
+    "controlSchemes": []
+}

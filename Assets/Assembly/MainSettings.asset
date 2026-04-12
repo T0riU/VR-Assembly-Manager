@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb113fabbebdbc438b47aae2ac26e8a, type: 3}
+  m_Name: MainSettings
+  m_EditorClassIdentifier: Assembly-CSharp::AssemblySettings
+  interactionManagerTag: XRInteractionManager
+  movementType: 0
+  throwOnDetachScale: 1.5
+  trackPosition: 1
+  trackRotation: 1
+  freezeAction: {fileID: 1787732321624580751, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  snapEditAction: {fileID: 8111685548212016289, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  parametersAction: {fileID: 4844822690992437136, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  startAssemblyAction: {fileID: -2655038616403643139, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  confirmAction: {fileID: 3442512258574235175, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  addSnapPointAction: {fileID: -7234344747772883446, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  deleteSnapPointAction: {fileID: -4759166823430910231, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  navigateAction: {fileID: 5821243788702992414, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  snapDistance: 0.06
+  snapAngle: 35
+  snapPointMaterials:
+  - {fileID: 2100000, guid: c3aa231b96983c94f8f39bca59ffb8e6, type: 2}
+  - {fileID: 2100000, guid: a542cf3e063190e4b9668dc67e48c784, type: 2}
+  - {fileID: 2100000, guid: 58c861ba4aa62084aadeca3e0734e852, type: 2}
+  - {fileID: 2100000, guid: b2ea9e62fd94611439ed6904e7388d38, type: 2}
+  - {fileID: 2100000, guid: 78cf158905a8760479674306237b382f, type: 2}
+  - {fileID: 2100000, guid: cbf93e648d0d4fd4faf93db0be2309a2, type: 2}
+  - {fileID: 2100000, guid: 14a1e0463f6ba6c4c931ac546ec40756, type: 2}
+  frozenPartAlpha: 0.3
+  snapPointRadius: 0.3
+  inactiveSnapAlpha: 0.4
+  snapGizmoPrefab: {fileID: 5568138498837684802, guid: 912a456d5cd5e4f469d472fc5ae01868, type: 3}
+  assemblyTimeLimit: 120
+  highlightColor: {r: 1, g: 0.85, b: 0.1, a: 1}
+  errorColor: {r: 0.18039215, g: 0.18423067, b: 1, a: 1}
+  pulseSpeed: 2
+  snapHapticAmplitude: 0.15
+  snapHapticDuration: 0.06
+  errorHapticAmplitude: 0.45
+  errorHapticDuration: 0.25
