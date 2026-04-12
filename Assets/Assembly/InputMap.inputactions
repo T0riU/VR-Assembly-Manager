@@ -25,7 +25,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Assembly [Joystick Press Left]",
+                    "name": "Snap Edit[Joystick Press Left]",
                     "type": "Button",
                     "id": "51704770-adef-458d-b920-6c69abc2071b",
                     "expectedControlType": "",
@@ -37,6 +37,15 @@
                     "name": "UI joystick [Joystick Right]",
                     "type": "Value",
                     "id": "f5c2acc8-b7f6-496b-b835-2e0c34b0f23d",
+                    "expectedControlType": "Vector2",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "UI joystick [Joystick Left]",
+                    "type": "Value",
+                    "id": "70c7bbca-a67b-47b0-93e2-be7c09c191d9",
                     "expectedControlType": "Vector2",
                     "processors": "",
                     "interactions": "",
@@ -70,7 +79,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Snap Edit [Joystick Press Right]",
+                    "name": "Ass [Joystick Press Right]",
                     "type": "Button",
                     "id": "04c2c047-bf57-467d-b8cc-4139911f8d51",
                     "expectedControlType": "",
@@ -109,18 +118,29 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Assembly [Joystick Press Left]",
+                    "action": "Snap Edit[Joystick Press Left]",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
                 {
                     "name": "",
                     "id": "0cf8fee0-15d4-4e30-9144-b89ded7b5a20",
-                    "path": "<XRController>{LeftHand}/{primary2DAxis} ",
+                    "path": "<XRController>{RightHand}/{primary2DAxis} ",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
                     "action": "UI joystick [Joystick Right]",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "bf104747-aff4-44c1-b5a3-6b234c852195",
+                    "path": "<XRController>{LeftHand}/{primary2DAxis} ",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "UI joystick [Joystick Left]",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -164,7 +184,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Snap Edit [Joystick Press Right]",
+                    "action": "Ass [Joystick Press Right]",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

@@ -7,9 +7,12 @@ public class SnapPointData
     public Transform snapTransform;
     public string label;
 
+    /// <summary>The gizmo from another part this snap point is paired with. Null = unrelated.</summary>
+    public SnapPointData relatedPoint;
     public SnapPointData(Transform t, string lbl)
     {
         snapTransform = t;
         label = lbl;
+        relatedPoint = null;
     }
 }

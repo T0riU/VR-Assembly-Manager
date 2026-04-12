@@ -18,7 +18,7 @@ public class OrderUI : MonoBehaviour
         _onOrderChanged = onOrderChanged;
         var parts = PartRegistry.Instance.GetOrderedParts();
         var labels = new List<string>(parts.Count);
-        for (int i = 0; i < parts.Count; i++) labels.Add($"Step {i + 1}");
+        for (int i = 0; i < parts.Count; i++) labels.Add($"Step {i}");
         widget.Populate(labels, part.OrderIndex);
         widget.OnConfirm += OnConfirmed;
         controllerUI.Show(gameObject);
@@ -68,6 +68,7 @@ public class OrderUI : MonoBehaviour
         }
 
         _targetPart.OrderIndex = newIndex;
+        PartLabelManager.Instance?.RefreshText();
         // Refresh the active part's own floating label immediately.
         _targetPart.GetComponentInChildren<PartOrderLabel>(true)?.Show(newIndex);
 

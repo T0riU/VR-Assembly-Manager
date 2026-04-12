@@ -57,7 +57,8 @@ public interface IInputHandler
     event Action OnJoystickClick;
     event Action OnAddSnapPoint;
     event Action OnDeleteSnapPoint;
-    Vector2 JoystickAxis { get; }
+    Vector2 ParametersAxis { get;}
+    Vector2 SnapEditAxis { get;}
 }
 
 // IStatsService.cs

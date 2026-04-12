@@ -28,13 +28,18 @@ public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
     private readonly List<SnapPointData> _snapPoints = new();
     private readonly List<GameObject> _gizmos = new();
     private int _activeIndex;
-
+    private int _heldGizmoIndex = -1;
+    private int _hoveredGizmoIndex = -1;
     public bool IsInSnapEditMode { get; private set; }
     public int SnapPointCount => _snapPoints.Count;
     public int ActiveIndex => _activeIndex;
     public Transform SnapTransform => _snapPoints.Count > 0
                                          ? _snapPoints[_activeIndex].snapTransform
                                          : transform;
+    public int PartIndex { get; set; } = 0;
+    public IReadOnlyList<GameObject> GetGizmos() => _gizmos;
+    public bool IsHoldingGizmo => _heldGizmoIndex >= 0;
+    public bool IsHoveringGizmo => _hoveredGizmoIndex >= 0;
 
     // ─────────────────────────────────────────────────────────────────────────
     // Unity lifecycle
@@ -42,9 +47,9 @@ public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
 
     private void Awake()
     {
-        if (_snapPoints.Count == 0) CreateSnapPoint("SP_0");
-        // Do NOT call RebuildGizmos here — _settings is null until Start()
+        if (_snapPoints.Count == 0) CreateSnapPoint("G0");
     }
+
     private void Start()
     {
         var part = GetComponent<VRPartBehaviour>();
@@ -54,17 +59,25 @@ public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
             return;
         }
         _settings = part.settings;
-        // Destroy any gizmos that may have been built before settings were ready
         foreach (var g in _gizmos) if (g) Destroy(g);
         _gizmos.Clear();
         RebuildGizmos();
-        SetGizmosVisible(false);   // Always hidden until Freeze mode
+        SetGizmosVisible(false);
     }
+
+    public bool TryEnterSnapEditViaHeldGizmo()
+    {
+        int idx = _heldGizmoIndex >= 0 ? _heldGizmoIndex : _hoveredGizmoIndex;
+        if (idx < 0 || IsInSnapEditMode) return false;
+        _activeIndex = idx;
+        Debug.Log($"[SnapPointSetup] SnapEdit via gizmo index={idx}.");
+        return true;
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Public API
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// <summary>Called by VRPartBehaviour.Reset() before Start() runs.</summary>
     public void InitializeSnapPoint(Transform parent)
     {
         if (_snapPoints.Count > 0) return;
@@ -80,25 +93,20 @@ public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
         for (int i = 0; i < _gizmos.Count; i++)
         {
             if (!_gizmos[i]) continue;
-
-            if (!visible)
-            {
-                _gizmos[i].SetActive(false);
-            }
-            else
-            {
-                // Both Freeze and SnapEdit: all gizmos visible.
-                // Active one = fully opaque, inactive ones = faded.
-                _gizmos[i].SetActive(true);
-                SetGizmoAlpha(_gizmos[i], i == _activeIndex ? 1f : _settings.inactiveSnapAlpha);
-            }
+            _gizmos[i].SetActive(visible);
+            if (visible)
+                SetGizmoAlpha(_gizmos[i], 1f);
         }
 
-        Debug.Log($"[SnapPointSetup] SetGizmosVisible={visible}, SnapEditMode={IsInSnapEditMode}, activeIndex={_activeIndex} on '{gameObject.name}'.");
+        // Always refresh label text when becoming visible so relation strings
+        // reflect the current state (they may have changed while gizmos were hidden).
+        if (visible)
+            RefreshAllGizmoLabels();
+
+        Debug.Log($"[SnapPointSetup] SetGizmosVisible={visible} on '{gameObject.name}'.");
     }
 
     // ── SnapEdit mode ─────────────────────────────────────────────────────────
-
     public void EnterSnapEditMode()
     {
         if (IsInSnapEditMode) return;
@@ -112,26 +120,18 @@ public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
         SetGizmosVisible(true);
     }
 
-    /// <summary>
-    /// Exits SnapEdit. The index that was confirmed/scrolled to in the widget
-    /// is passed in so the correct gizmo becomes active (grabable) in Freeze mode.
-    /// </summary>
     public void ExitSnapEditMode(int confirmedIndex)
     {
         if (!IsInSnapEditMode) return;
 
-        // Apply the selection the player made while in SnapEdit.
         _activeIndex = Mathf.Clamp(confirmedIndex, 0, _snapPoints.Count - 1);
         IsInSnapEditMode = false;
 
         Debug.Log($"[SnapPointSetup] Exited SnapEdit, activeIndex={_activeIndex} on '{gameObject.name}'.");
-
-        // Rebuild so the newly-active gizmo gets its grab component back.
         RebuildGizmos();
         SetGizmosVisible(true);
     }
 
-    /// <summary>Saves all gizmo world poses back to snap point transforms. Call on ExitFreeze.</summary>
     public void SaveGizmoPoses()
     {
         for (int i = 0; i < _snapPoints.Count && i < _gizmos.Count; i++)
@@ -140,43 +140,117 @@ public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
     }
 
     // ── CRUD ──────────────────────────────────────────────────────────────────
-
     public void AddSnapPoint()
     {
-        string label = GenerateUniqueLabel();
+        string label = GenerateGizmoLabel();
         var go = new GameObject(label);
         go.transform.SetParent(transform, worldPositionStays: false);
         go.transform.localPosition = Vector3.zero;
+        go.transform.localRotation = Quaternion.identity;
         _snapPoints.Add(new SnapPointData(go.transform, label));
-        _activeIndex = _snapPoints.Count - 1;
         Debug.Log($"[SnapPointSetup] Added '{label}', total={_snapPoints.Count}.");
         RebuildGizmos();
         SetGizmosVisible(true);
     }
-    private string GenerateUniqueLabel()
-    {
-        var existing = new HashSet<string>();
-        foreach (var sp in _snapPoints) existing.Add(sp.label);
 
-        int i = 0;
-        string candidate;
-        do { candidate = $"SP_{i++}"; }
-        while (existing.Contains(candidate));
-        return candidate;
-    }
-
+    /// <summary>
+    /// Deletes only the currently hovered or held gizmo.
+    /// Other gizmos keep their indices, positions and materials exactly as they are —
+    /// NO rebuild is triggered for the survivors.
+    /// Minimum 1 snap point is enforced.
+    /// </summary>
     public void DeleteActiveSnapPoint()
     {
-        if (_snapPoints.Count <= 1) { Debug.Log("[SnapPointSetup] Cannot delete — minimum 1."); return; }
-        Destroy(_snapPoints[_activeIndex].snapTransform.gameObject);
-        _snapPoints.RemoveAt(_activeIndex);
+        if (_snapPoints.Count <= 1)
+        {
+            Debug.Log("[SnapPointSetup] Cannot delete — minimum 1.");
+            return;
+        }
+
+        int deleteIndex = _heldGizmoIndex >= 0 ? _heldGizmoIndex : _hoveredGizmoIndex;
+
+        if (deleteIndex < 0 || deleteIndex >= _snapPoints.Count)
+        {
+            Debug.LogWarning($"[SnapPointSetup] Delete blocked — no gizmo held or hovered " +
+                             $"(held={_heldGizmoIndex} hovered={_hoveredGizmoIndex}).");
+            return;
+        }
+
+        // Save pose of the targeted gizmo so snapTransform is up-to-date before removal.
+        SyncGizmoPoseToSnapPoint(deleteIndex);
+
+        var deletedData = _snapPoints[deleteIndex];
+        string label = deletedData.label;
+
+        // ── 1. Clear bidirectional relation of the deleted snap point ──────────
+        // Save the partner BEFORE clearing so we can refresh its labels afterwards.
+        SnapPointSetup partnerSetup = null;
+        if (deletedData.relatedPoint != null)
+        {
+            // Find which SnapPointSetup owns the partner so we can refresh its gizmo labels.
+            foreach (var p in PartRegistry.Instance.GetOrderedParts())
+            {
+                var candidate = (p as VRPartBehaviour)?.GetComponent<SnapPointSetup>();
+                if (candidate == null || candidate == this) continue;
+                foreach (var sp in candidate.GetSnapPoints())
+                {
+                    if (sp == deletedData.relatedPoint) { partnerSetup = candidate; break; }
+                }
+                if (partnerSetup != null) break;
+            }
+
+            deletedData.relatedPoint.relatedPoint = null;
+            deletedData.relatedPoint = null;
+            Debug.Log($"[SnapPointSetup] Cleared relation on deleted point '{label}'.");
+        }
+
+        // Clear any remaining stale pointers from ALL parts pointing to this data.
+        foreach (var p in PartRegistry.Instance.GetOrderedParts())
+        {
+            var other = (p as VRPartBehaviour)?.GetComponent<SnapPointSetup>();
+            if (other == null) continue;
+            foreach (var sp in other.GetSnapPoints())
+                if (sp.relatedPoint == deletedData) sp.relatedPoint = null;
+        }
+
+        // ── 2. Destroy the snapTransform GameObject (the invisible transform holder) ──
+        if (deletedData.snapTransform != null)
+            Destroy(deletedData.snapTransform.gameObject);
+
+        _snapPoints.RemoveAt(deleteIndex);
+
+        // ── 3. Destroy ONLY the gizmo prefab instance for this index ──────────
+        //     Do NOT call RebuildGizmos — survivors stay exactly where they are.
+        if (deleteIndex < _gizmos.Count)
+        {
+            var toDestroy = _gizmos[deleteIndex];
+            _gizmos.RemoveAt(deleteIndex);
+            if (toDestroy != null) Destroy(toDestroy);
+            Debug.Log($"[SnapPointSetup] Destroyed gizmo prefab for '{label}'.");
+        }
+
+        // ── 4. Reset interaction trackers (indices are now invalid) ───────────
+        _heldGizmoIndex = -1;
+        _hoveredGizmoIndex = -1;
         _activeIndex = Mathf.Clamp(_activeIndex, 0, _snapPoints.Count - 1);
-        Debug.Log($"[SnapPointSetup] Deleted, remaining={_snapPoints.Count}.");
-        RebuildGizmos();
-        SetGizmosVisible(true);
+
+        // ── 5. Re-wire interaction callbacks on the remaining gizmos ──────────
+        //     Their positions/materials/labels are untouched.
+        //     We only need to refresh the closure-captured index in their listeners
+        //     because the list shifted: the gizmo that was at index N+1 is now at N.
+        //     The simplest safe approach: re-attach listeners for indices >= deleteIndex.
+        RewireListenersFrom(deleteIndex);
+
+        // Refresh THIS part's gizmo labels (relation text may have changed).
+        RefreshAllGizmoLabels();
+
+        // Refresh the PARTNER part's gizmo labels so it no longer shows
+        // a relation to the now-deleted point.
+        partnerSetup?.RefreshAllGizmoLabels();
+
+        Debug.Log($"[SnapPointSetup] Deleted '{label}', remaining={_snapPoints.Count}.");
     }
 
-    /// <summary>Visual-only index update used by SnapPointUI while scrolling.</summary>
     public void SetActiveIndex(int index)
     {
         _activeIndex = Mathf.Clamp(index, 0, _snapPoints.Count - 1);
@@ -197,69 +271,200 @@ public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
 
     private void RebuildGizmos()
     {
+        for (int i = 0; i < _gizmos.Count && i < _snapPoints.Count; i++)
+            SyncGizmoPoseToSnapPoint(i);
+
         foreach (var g in _gizmos) if (g) Destroy(g);
         _gizmos.Clear();
 
-        if (_settings?.snapGizmoPrefab == null)
-        {
-            Debug.LogError("[SnapPointSetup] snapGizmoPrefab is null in AssemblySettings.");
-            return;
-        }
+        _heldGizmoIndex = -1;
+        _hoveredGizmoIndex = -1;
+
+        if (_settings?.snapGizmoPrefab == null) return;
 
         for (int i = 0; i < _snapPoints.Count; i++)
         {
             var sp = _snapPoints[i];
-            if (!sp.snapTransform) { Debug.LogError($"[SnapPointSetup] Null snapTransform at {i}."); continue; }
+            if (!sp.snapTransform) continue;
 
             var gizmo = Instantiate(
                 _settings.snapGizmoPrefab,
                 sp.snapTransform.position,
                 sp.snapTransform.rotation,
-                transform);                 // child of the part
+                transform);
 
             ConfigureGizmoPhysics(gizmo, i);
             ApplyGizmoMaterial(gizmo, i);
-            SetGizmoLabel(gizmo, sp.label);
-            SetGizmoAlpha(gizmo, i == _activeIndex ? 1f : _settings.inactiveSnapAlpha);
+            SetGizmoLabelText(gizmo, i);
+            SetGizmoAlpha(gizmo, 1f);
             _gizmos.Add(gizmo);
         }
 
-        Debug.Log($"[SnapPointSetup] Rebuilt {_gizmos.Count} gizmo(s) on '{gameObject.name}' (activeIndex={_activeIndex}).");
+        Debug.Log($"[SnapPointSetup] Rebuilt {_gizmos.Count} gizmos.");
+    }
+
+    /// <summary>
+    /// Re-attaches XRGrabInteractable listeners for gizmos at indices >= startIndex.
+    /// Called after a deletion so closure-captured indices remain correct.
+    /// Positions, materials, and labels are NOT modified.
+    /// </summary>
+    private void RewireListenersFrom(int startIndex)
+    {
+        for (int i = startIndex; i < _gizmos.Count; i++)
+        {
+            var gizmo = _gizmos[i];
+            if (gizmo == null) continue;
+
+            var grab = gizmo.GetComponent<XRGrabInteractable>();
+            if (grab == null) continue;
+
+            grab.selectEntered.RemoveAllListeners();
+            grab.selectExited.RemoveAllListeners();
+            grab.hoverEntered.RemoveAllListeners();
+            grab.hoverExited.RemoveAllListeners();
+
+            int captured = i;
+
+            grab.selectEntered.AddListener(_ =>
+            {
+                _heldGizmoIndex = captured;
+                _hoveredGizmoIndex = captured;
+                Debug.Log($"[SnapPointSetup] G{captured} grabbed.");
+            });
+
+            grab.selectExited.AddListener(_ =>
+            {
+                _heldGizmoIndex = -1;
+                Debug.Log($"[SnapPointSetup] G{captured} released. hover={_hoveredGizmoIndex}");
+            });
+
+            grab.hoverEntered.AddListener(_ =>
+            {
+                _hoveredGizmoIndex = captured;
+                Debug.Log($"[SnapPointSetup] G{captured} hovered.");
+            });
+
+            grab.hoverExited.AddListener(_ =>
+            {
+                if (_hoveredGizmoIndex == captured)
+                    _hoveredGizmoIndex = -1;
+                Debug.Log($"[SnapPointSetup] G{captured} hover exit.");
+            });
+        }
     }
 
     private void ConfigureGizmoPhysics(GameObject gizmo, int index)
     {
-        // Ensure Rigidbody exists — always kinematic, never physics-simulated.
         Rigidbody rb = gizmo.GetComponent<Rigidbody>();
         if (rb == null) rb = gizmo.AddComponent<Rigidbody>();
         rb.isKinematic = true;
         rb.useGravity = false;
 
-        bool makeGrabbable = (index == _activeIndex) && !IsInSnapEditMode;
-
-        if (makeGrabbable)
-        {
-            EnsureCollider(gizmo);
-
-            XRGrabInteractable grab = gizmo.GetComponent<XRGrabInteractable>();
-            if (grab == null) grab = gizmo.AddComponent<XRGrabInteractable>();
-            grab.movementType = XRBaseInteractable.MovementType.Kinematic;
-            grab.trackPosition = true;
-            grab.trackRotation = true;
-            grab.throwOnDetach = false;
-            grab.enabled = true;
-
-            foreach (var col in gizmo.GetComponentsInChildren<Collider>())
-                col.enabled = true;
-        }
-        else
+        if (IsInSnapEditMode)
         {
             var grab = gizmo.GetComponent<XRGrabInteractable>();
-            if (grab != null) Destroy(grab);
-
+            if (grab != null) grab.enabled = false;
             foreach (var col in gizmo.GetComponentsInChildren<Collider>())
                 col.enabled = false;
+            return;
         }
+
+        EnsureCollider(gizmo);
+
+        var g = gizmo.GetComponent<XRGrabInteractable>() ?? gizmo.AddComponent<XRGrabInteractable>();
+        g.movementType = XRBaseInteractable.MovementType.Kinematic;
+        g.trackPosition = true;
+        g.trackRotation = true;
+        g.throwOnDetach = false;
+        g.enabled = true;
+
+        int captured = index;
+
+        g.selectEntered.RemoveAllListeners();
+        g.selectExited.RemoveAllListeners();
+        g.hoverEntered.RemoveAllListeners();
+        g.hoverExited.RemoveAllListeners();
+
+        g.selectEntered.AddListener(_ =>
+        {
+            _heldGizmoIndex = captured;
+            _hoveredGizmoIndex = captured;
+            Debug.Log($"[SnapPointSetup] G{captured} grabbed.");
+        });
+
+        g.selectExited.AddListener(_ =>
+        {
+            _heldGizmoIndex = -1;
+            Debug.Log($"[SnapPointSetup] G{captured} released. hover={_hoveredGizmoIndex}");
+        });
+
+        g.hoverEntered.AddListener(_ =>
+        {
+            _hoveredGizmoIndex = captured;
+            Debug.Log($"[SnapPointSetup] G{captured} hovered.");
+        });
+
+        g.hoverExited.AddListener(_ =>
+        {
+            if (_hoveredGizmoIndex == captured)
+                _hoveredGizmoIndex = -1;
+            Debug.Log($"[SnapPointSetup] G{captured} hover exit.");
+        });
+
+        foreach (var col in gizmo.GetComponentsInChildren<Collider>())
+            col.enabled = true;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Gizmo label text
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Builds the display string for a gizmo:
+    ///   - No relation  → "G1"
+    ///   - Has relation → "G1 [P2O2G1]"
+    /// </summary>
+    private string BuildGizmoLabelText(int index)
+    {
+        if (index < 0 || index >= _snapPoints.Count) return "?";
+
+        var sp = _snapPoints[index];
+        string baseLabel = sp.label;
+
+        if (sp.relatedPoint == null)
+            return baseLabel;
+
+        // Find which part owns the related point so we can build "P{x}O{y}".
+        foreach (var p in PartRegistry.Instance.GetOrderedParts())
+        {
+            var vrPart = p as VRPartBehaviour;
+            if (vrPart == null) continue;
+            var setup = vrPart.GetComponent<SnapPointSetup>();
+            if (setup == null) continue;
+
+            foreach (var other in setup.GetSnapPoints())
+            {
+                if (other != sp.relatedPoint) continue;
+                return $"{baseLabel} [P{setup.PartIndex}O{p.OrderIndex}{other.label}]";
+            }
+        }
+
+        // Fallback: related point exists but owner not found in registry.
+        return $"{baseLabel} [?]";
+    }
+
+    private void SetGizmoLabelText(GameObject gizmo, int index)
+    {
+        var tmp = gizmo.GetComponentInChildren<TextMeshPro>();
+        if (tmp) tmp.text = BuildGizmoLabelText(index);
+    }
+
+    /// <summary>Refreshes label text on all existing gizmos without rebuilding them.</summary>
+    public void RefreshAllGizmoLabels()
+    {
+        for (int i = 0; i < _gizmos.Count; i++)
+            if (_gizmos[i] != null)
+                SetGizmoLabelText(_gizmos[i], i);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -284,13 +489,6 @@ public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
         }
     }
 
-    private void SetGrabEnabled(int index, bool enabled)
-    {
-        if (index < 0 || index >= _gizmos.Count || !_gizmos[index]) return;
-        var grab = _gizmos[index].GetComponent<XRGrabInteractable>();
-        if (grab) grab.enabled = enabled;
-    }
-
     private void RefreshGizmoAlphas()
     {
         for (int i = 0; i < _gizmos.Count; i++)
@@ -305,36 +503,26 @@ public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
         Debug.Log($"[SnapPointSetup] Added fallback SphereCollider to '{gizmo.name}'.");
     }
 
-    /// <summary>
-    /// Applies snap-point material to all renderers EXCEPT those that have a
-    /// TextMeshPro component in their hierarchy (label child keeps its own material).
-    /// </summary>
     private void ApplyGizmoMaterial(GameObject gizmo, int index)
     {
         var mats = _settings.snapPointMaterials;
         if (mats == null || mats.Length == 0) { Debug.LogWarning("[SnapPointSetup] snapPointMaterials empty."); return; }
-        var mat = mats[Mathf.Min(index, mats.Length - 1)];
+
+        var mat = mats[index % mats.Length];
         if (!mat) return;
 
         foreach (var r in gizmo.GetComponentsInChildren<Renderer>())
         {
-            // Skip any renderer that lives on or under a TextMeshPro object.
             if (r.GetComponentInParent<TMPro.TextMeshPro>() != null) continue;
             if (r.GetComponent<TMPro.TextMeshPro>() != null) continue;
             r.material = mat;
         }
     }
 
-    private static void SetGizmoLabel(GameObject gizmo, string label)
-    {
-        var tmp = gizmo.GetComponentInChildren<TextMeshPro>();
-        if (tmp) tmp.text = label;
-    }
     private static void SetGizmoAlpha(GameObject gizmo, float alpha)
     {
         foreach (var r in gizmo.GetComponentsInChildren<Renderer>())
         {
-            // Skip label renderers so TMP keeps its own look.
             if (r.GetComponentInParent<TMPro.TextMeshPro>() != null) continue;
             if (r.GetComponent<TMPro.TextMeshPro>() != null) continue;
 
@@ -344,12 +532,130 @@ public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
             mat.color = c;
         }
     }
+
     private void CreateSnapPoint(string label)
     {
         var go = new GameObject(label);
         go.transform.SetParent(transform, worldPositionStays: false);
         go.transform.localPosition = new Vector3(0f, 0f, 0.05f);
         _snapPoints.Add(new SnapPointData(go.transform, label));
-        Debug.Log($"[SnapPointSetup] Created '{label}' on '{gameObject.name}'.");
+    }
+
+    private string GenerateGizmoLabel()
+    {
+        var existing = new HashSet<string>();
+        foreach (var sp in _snapPoints) existing.Add(sp.label);
+
+        int i = 0;
+        string candidate;
+        do { candidate = $"G{i++}"; }
+        while (existing.Contains(candidate));
+        return candidate;
+    }
+
+    // ── Relation API ──────────────────────────────────────────────────────────
+
+    public void SetRelation(int sourceIndex, SnapPointData targetData)
+    {
+        if (sourceIndex < 0 || sourceIndex >= _snapPoints.Count) return;
+
+        var source = _snapPoints[sourceIndex];
+
+        if (source.relatedPoint != null)
+        {
+            source.relatedPoint.relatedPoint = null;
+            Debug.Log($"[SnapPointSetup] Cleared old relation: '{source.label}'.");
+        }
+
+        if (targetData == null)
+        {
+            source.relatedPoint = null;
+            Debug.Log($"[SnapPointSetup] Relation cleared on '{source.label}'.");
+            // Refresh labels since relation text changed.
+            RefreshAllGizmoLabels();
+            return;
+        }
+
+        if (targetData.relatedPoint != null)
+        {
+            targetData.relatedPoint.relatedPoint = null;
+            targetData.relatedPoint = null;
+        }
+
+        foreach (var p in PartRegistry.Instance.GetOrderedParts())
+        {
+            var other = (p as VRPartBehaviour)?.GetComponent<SnapPointSetup>();
+            if (other == null) continue;
+            foreach (var sp in other.GetSnapPoints())
+            {
+                if (sp == source) continue;
+                if (sp.relatedPoint == targetData)
+                {
+                    sp.relatedPoint = null;
+                    Debug.Log($"[SnapPointSetup] Cleared stale pointer on '{sp.label}'.");
+                }
+            }
+        }
+
+        source.relatedPoint = targetData;
+        targetData.relatedPoint = source;
+
+        Debug.Log($"[SnapPointSetup] Relation set: '{source.label}' ↔ '{targetData.label}'.");
+
+        // Refresh THIS part's gizmo labels so they show the new relation.
+        RefreshAllGizmoLabels();
+
+        // Also refresh the OTHER part's gizmo labels.
+        foreach (var p in PartRegistry.Instance.GetOrderedParts())
+        {
+            var other = (p as VRPartBehaviour)?.GetComponent<SnapPointSetup>();
+            if (other == null || other == this) continue;
+            foreach (var sp in other.GetSnapPoints())
+            {
+                if (sp == targetData)
+                {
+                    other.RefreshAllGizmoLabels();
+                    break;
+                }
+            }
+        }
+    }
+
+    public IReadOnlyList<SnapPointData> GetSnapPoints() => _snapPoints;
+
+    public List<string> GetRelationLabels(out List<SnapPointData> outDataList)
+    {
+        var labels = new List<string> { "-" };
+        var dataList = new List<SnapPointData> { null };
+
+        foreach (var part in PartRegistry.Instance.GetOrderedParts())
+        {
+            var vrPart = part as VRPartBehaviour;
+            if (vrPart == null) continue;
+            var setup = vrPart.GetComponent<SnapPointSetup>();
+            if (setup == null || setup == this) continue;
+
+            int partIdx = setup.PartIndex;
+            int orderIdx = part.OrderIndex;
+
+            foreach (var sp in setup.GetSnapPoints())
+            {
+                labels.Add($"P{partIdx}O{orderIdx}{sp.label}");
+                dataList.Add(sp);
+            }
+        }
+
+        outDataList = dataList;
+        return labels;
+    }
+
+    public int GetCurrentRelationIndex(List<SnapPointData> dataList)
+    {
+        if (_activeIndex < 0 || _activeIndex >= _snapPoints.Count) return 0;
+        var current = _snapPoints[_activeIndex].relatedPoint;
+        if (current == null) return 0;
+        for (int i = 1; i < dataList.Count; i++)
+            if (dataList[i] == current) return i;
+        return 0;
     }
 }

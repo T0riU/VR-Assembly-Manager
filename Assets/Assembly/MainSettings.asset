@@ -18,9 +18,9 @@ MonoBehaviour:
   trackPosition: 1
   trackRotation: 1
   freezeAction: {fileID: 1787732321624580751, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
-  snapEditAction: {fileID: 8111685548212016289, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  snapEditAction: {fileID: -2655038616403643139, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
   parametersAction: {fileID: 4844822690992437136, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
-  startAssemblyAction: {fileID: -2655038616403643139, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  startAssemblyAction: {fileID: 8111685548212016289, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
   confirmAction: {fileID: 3442512258574235175, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
   addSnapPointAction: {fileID: -7234344747772883446, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
   deleteSnapPointAction: {fileID: -4759166823430910231, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
@@ -47,3 +47,6 @@ MonoBehaviour:
   snapHapticDuration: 0.06
   errorHapticAmplitude: 0.45
   errorHapticDuration: 0.25
+  orderLabelHeightOffset: 1
+  parametersNavigateAction: {fileID: 5357125287949631926, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  snapEditNavigateAction: {fileID: 5357125287949631926, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}

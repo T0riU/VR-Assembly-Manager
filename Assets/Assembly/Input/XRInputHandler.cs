@@ -15,7 +15,8 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
     public event Action OnAddSnapPoint;
     public event Action OnDeleteSnapPoint;
 
-    public Vector2 JoystickAxis { get; private set; }
+    public Vector2 ParametersAxis { get; private set; }
+    public Vector2 SnapEditAxis { get; private set; }
 
     // ─────────────────────────────────────────────────────────────────────────
     // Lifecycle
@@ -44,7 +45,8 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
         Bind(settings.addSnapPointAction, () => FireEvent("OnAddSnapPoint", ref OnAddSnapPoint));
         Bind(settings.deleteSnapPointAction, () => FireEvent("OnDeleteSnapPoint", ref OnDeleteSnapPoint));
 
-        EnableNavigateAction();
+        EnableValueAction(settings.parametersNavigateAction, "parametersNavigateAction");
+        EnableValueAction(settings.snapEditNavigateAction, "snapEditNavigateAction");
 
         Debug.Log("[XRIInputHandler] OnEnable complete — all bindings attempted.");
     }
@@ -63,15 +65,27 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
         Unbind(settings.addSnapPointAction);
         Unbind(settings.deleteSnapPointAction);
 
-        settings.navigateAction?.action.Disable();
+        settings.parametersNavigateAction?.action.Disable();
+        settings.snapEditNavigateAction?.action.Disable();
     }
 
     private void Update()
     {
-        if (settings?.navigateAction != null)
-            JoystickAxis = settings.navigateAction.action.ReadValue<Vector2>();
+        if (settings == null) return;
+        if (settings.parametersNavigateAction != null)
+            ParametersAxis = settings.parametersNavigateAction.action.ReadValue<Vector2>();
+        if (settings.snapEditNavigateAction != null)
+            SnapEditAxis = settings.snapEditNavigateAction.action.ReadValue<Vector2>();
     }
-
+    private void EnableValueAction(InputActionReference r, string name)
+    {
+        if (r == null) { Debug.LogWarning($"[XRIInputHandler] {name} is NULL."); return; }
+        if (r.action == null) { Debug.LogWarning($"[XRIInputHandler] {name}.action is NULL."); return; }
+        if (r.action.type != InputActionType.Value)
+            Debug.LogError($"[XRIInputHandler] {name} must be type 'Value' (Vector2).");
+        r.action.Enable();
+        Debug.Log($"[XRIInputHandler] {name} '{r.action.name}' enabled.");
+    }
     // ─────────────────────────────────────────────────────────────────────────
     // Event fire helper — logs subscriber count so you know if ModeManager
     // has subscribed before the first button press
@@ -143,33 +157,5 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
         _bindings.Remove(r);
 
         Debug.Log($"[XRIInputHandler] Unbound '{r.action?.name}'.");
-    }
-
-    private void EnableNavigateAction()
-    {
-        var r = settings.navigateAction;
-        if (r == null)
-        {
-            Debug.LogWarning("[XRIInputHandler] navigateAction is NULL in AssemblySettings.");
-            return;
-        }
-
-        var action = r.action;
-        if (action == null)
-        {
-            Debug.LogWarning("[XRIInputHandler] navigateAction.action is NULL — check Input Action Asset.");
-            return;
-        }
-
-        if (action.type != InputActionType.Value)
-        {
-            Debug.LogError(
-                $"[XRIInputHandler] navigateAction '{action.name}' is type '{action.type}' — " +
-                "must be type 'Value' with a Vector2 binding (e.g. Primary2DAxis). " +
-                "Change the action type in your Input Action Asset.");
-        }
-
-        action.Enable();
-        Debug.Log($"[XRIInputHandler] navigateAction '{action.name}' enabled (type={action.type}).");
     }
 }

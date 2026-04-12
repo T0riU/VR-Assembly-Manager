@@ -2,9 +2,9 @@
 using UnityEngine;
 
 /// <summary>
-/// Shown in SnapEdit sub-mode (inside Freeze).
-/// Player scrolls to select a snap point; on close the selection is committed
-/// and that gizmo becomes the active (movable) one back in Freeze mode.
+/// Shown when the player holds a gizmo for HoldDuration seconds (inside Freeze mode).
+/// Displays all gizmos from OTHER parts so the player can assign a relation.
+/// Index 0 = "-" (no relation). Closing commits the selection.
 /// </summary>
 public class SnapPointUI : MonoBehaviour
 {
@@ -12,64 +12,59 @@ public class SnapPointUI : MonoBehaviour
 
     private SnapPointSetup _setup;
     private ControllerUI _controllerUI;
+    private List<SnapPointData> _dataList;
 
     public void Open(SnapPointSetup setup, ControllerUI controllerUI)
     {
         _setup = setup;
         _controllerUI = controllerUI;
-        var labels = setup.GetSnapPointLabels();
 
-        // Always show widget so the player sees the current snap point
+        var labels = setup.GetRelationLabels(out _dataList);
         widget.gameObject.SetActive(true);
-        widget.OnConfirm -= OnConfirmed;   // Prevent duplicate subscriptions
+        widget.OnConfirm -= OnConfirmed;
         widget.OnConfirm += OnConfirmed;
-        widget.Populate(labels, setup.ActiveIndex);
+
+        int currentRelation = setup.GetCurrentRelationIndex(_dataList);
+        widget.Populate(labels, currentRelation);
 
         controllerUI.Show(gameObject);
-        Debug.Log($"[SnapPointUI] Opened. points={setup.SnapPointCount}, activeIndex={setup.ActiveIndex}.");
+        Debug.Log($"[SnapPointUI] Opened relation picker. options={labels.Count}, current={currentRelation}.");
     }
 
-
-    /// <summary>
-    /// Closes the UI and commits whatever index is currently selected in the widget.
-    /// SnapPointSetup.ExitSnapEditMode receives the index so it activates
-    /// the correct gizmo for grabbing in Freeze mode.
-    /// </summary>
     public void Close()
     {
+        // Commit whatever the widget is currently on.
         int committed = widget.CurrentIndex;
+        OnConfirmed(committed);
+
         widget.OnConfirm -= OnConfirmed;
         _controllerUI?.Hide(gameObject);
-
-        // Pass the committed index into ExitSnapEditMode so the right gizmo becomes active.
-        _setup?.ExitSnapEditMode(committed);
-
+        _setup?.ExitSnapEditMode(_setup.ActiveIndex);
         _setup = null;
         _controllerUI = null;
-        Debug.Log($"[SnapPointUI] Closed, committed index={committed}.");
+        _dataList = null;
+        Debug.Log($"[SnapPointUI] Closed, committed relation index={committed}.");
     }
-    /// <summary>Called every frame by VRPartBehaviour.Update while open.</summary>
+
     public void Tick(Vector2 joystick, bool confirmPressed)
     {
         widget.HandleJoystick(joystick);
-
-        // Sync scroll position to setup on every tick so delete/add always
-        // operate on whichever entry the player is currently looking at.
-        if (_setup != null)
-            _setup.SetActiveIndex(widget.CurrentIndex);
-
         if (confirmPressed) widget.HandleConfirm();
     }
+
     public void Repopulate(SnapPointSetup setup)
     {
         _setup = setup;
+        var labels = setup.GetRelationLabels(out _dataList);
         widget.gameObject.SetActive(true);
-        widget.Populate(setup.GetSnapPointLabels(), setup.ActiveIndex);
+        widget.Populate(labels, setup.GetCurrentRelationIndex(_dataList));
     }
+
     private void OnConfirmed(int index)
     {
-        if (_setup == null) return;
-        _setup.SetActiveIndex(index);
-        Debug.Log($"[SnapPointUI] Confirmed index={index}.");
+        if (_setup == null || _dataList == null) return;
+        // index 0 = "-" (null relation), anything else is a real SnapPointData.
+        _setup.SetRelation(_setup.ActiveIndex, index == 0 ? null : _dataList[index]);
+        Debug.Log($"[SnapPointUI] Relation confirmed: index={index}.");
     }
 }

@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
@@ -15,6 +16,7 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
 
     // ── IPartBehaviour ────────────────────────────────────────────────────────
     public int OrderIndex { get; set; }
+    public int PartIndex { get; private set; }
     public bool IsPlaced { get; private set; }
 
     // ── Mode ──────────────────────────────────────────────────────────────────
@@ -30,6 +32,7 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
     // ModeManager.FindHeldPart() works at the moment the button is pressed
     // regardless of grab-component state.
     private bool _isBeingHeld;
+    private bool _isBeingAimedAt;
 
     // ── Components ────────────────────────────────────────────────────────────
     private Rigidbody _rb;
@@ -41,7 +44,6 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
     private ControllerUI _controllerUI;
     private OrderUI _orderUI;
     private SnapPointUI _snapUI;
-    internal PartOrderLabel _orderLabel;
 
     // ── Freeze internals ──────────────────────────────────────────────────────
     private bool _freezeCoroutinePending;
@@ -49,7 +51,6 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
     // ─────────────────────────────────────────────────────────────────────────
     // Lifecycle
     // ─────────────────────────────────────────────────────────────────────────
-
     private void Awake()
     {
         _rb = GetComponent<Rigidbody>();
@@ -65,14 +66,17 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
             Debug.LogError($"[VRPartBehaviour] settings is null on '{gameObject.name}'.");
             return;
         }
-
-        OrderIndex = PartRegistry.Instance.GetOrderedParts().Count;
+        int partIndex = PartRegistry.Instance.GetOrderedParts().Count;
+        OrderIndex = partIndex;
+        PartIndex = partIndex;                          // stored on SnapPointSetup below
         PartRegistry.Instance.Register(this);
+        gameObject.name = $"P{partIndex}";               // rename the part GameObject
 
         _grab.selectEntered.AddListener(OnGrabbed);
         _grab.selectExited.AddListener(OnReleased);
+        _grab.hoverEntered.AddListener(OnHoverEntered);
+        _grab.hoverExited.AddListener(OnHoverExited);
     }
-
     private void Start()
     {
         if (settings == null) return;
@@ -85,32 +89,28 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
         _controllerUI = ui.controllerUI;
         _orderUI = ui.orderUI;
         _snapUI = ui.snapUI;
-        _orderLabel = UIProvider.Instance?.CreateOrderLabel(transform);
+        _snapSetup.PartIndex = PartRegistry.Instance.GetOrderedParts().IndexOf(this);
     }
-
     private void OnDestroy()
     {
         PartRegistry.Instance.Unregister(this);
         if (CurrentMode != PartMode.None)
             ModeManager.Instance?.ForceRelease(this);
     }
-
     private void Update()
     {
         var input = ModeManager.Instance?.Input;
         if (input == null) return;
 
         if (CurrentMode == PartMode.Parameters)
-            _orderUI?.Tick(input.JoystickAxis, false);
+            _orderUI?.Tick(input.ParametersAxis, false);
 
         if (_snapSetup != null && _snapSetup.IsInSnapEditMode)
-            _snapUI?.Tick(input.JoystickAxis, false);
+            _snapUI?.Tick(input.SnapEditAxis, false);
     }
-
     // ─────────────────────────────────────────────────────────────────────────
     // IPartBehaviour
     // ─────────────────────────────────────────────────────────────────────────
-
     public void SnapTo(Transform target)
     {
         IsPlaced = true;
@@ -118,11 +118,9 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
         _rb.isKinematic = true;
         transform.SetPositionAndRotation(target.position, target.rotation);
     }
-
     // ─────────────────────────────────────────────────────────────────────────
     // Mode entry / exit — called ONLY by ModeManager
     // ─────────────────────────────────────────────────────────────────────────
-
     public void EnterFreeze()
     {
         if (IsPlaced || CurrentMode != PartMode.None) return;
@@ -140,7 +138,6 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
         _freezeCoroutinePending = true;
         StartCoroutine(FreezeNextFrame());
     }
-
     public void ExitFreeze()
     {
         if (CurrentMode != PartMode.Frozen) return;
@@ -168,62 +165,53 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
         _grab.throwOnDetach = settings.throwOnDetachScale > 0f;
         SetPartAlpha(1f);
     }
-
     public void EnterParameters()
     {
         if (IsPlaced || CurrentMode != PartMode.None) return;
         CurrentMode = PartMode.Parameters;
-        Debug.Log($"[VRPartBehaviour] EnterParameters on '{gameObject.name}'.");
 
-        // Show a floating label above every registered part.
-        foreach (var p in PartRegistry.Instance.GetOrderedParts())
-        {
-            var part = p as VRPartBehaviour;
-            if (part != null) part._orderLabel?.Show(p.OrderIndex);
-        }
+        PartLabelManager.Instance?.ShowAll();
 
         if (_orderUI != null && _controllerUI != null)
             _orderUI.Open(this, _controllerUI);
         else
             Debug.LogError("[VRPartBehaviour] _orderUI or _controllerUI null.");
-    }
 
+        Debug.Log($"[VRPartBehaviour] EnterParameters on '{gameObject.name}'.");
+    }
     public void ExitParameters()
     {
         if (CurrentMode != PartMode.Parameters) return;
         CurrentMode = PartMode.None;
-        Debug.Log($"[VRPartBehaviour] ExitParameters on '{gameObject.name}'.");
 
-        // Hide every part's label.
-        foreach (var p in PartRegistry.Instance.GetOrderedParts())
-        {
-            var part = p as VRPartBehaviour;
-            if (part != null) part._orderLabel?.Hide();
-        }
-
+        PartLabelManager.Instance?.HideAll();
         _orderUI?.Close();
-    }
 
+        Debug.Log($"[VRPartBehaviour] ExitParameters on '{gameObject.name}'.");
+    }
     public void ToggleSnapEdit()
     {
         if (CurrentMode != PartMode.Frozen || _snapSetup == null) return;
 
         if (_snapSetup.IsInSnapEditMode)
         {
-            Debug.Log($"[VRPartBehaviour] ToggleSnapEdit → exiting SnapEdit on '{gameObject.name}'.");
-            // Close() commits the selection and calls ExitSnapEditMode(confirmedIndex) internally.
-            //_snapSetup.ExitSnapEditMode();
+            Debug.Log($"[VRPartBehaviour] ToggleSnapEdit → closing SnapEdit on '{gameObject.name}'.");
             _snapUI?.Close();
+            return;
         }
-        else
+
+        // Only enter SnapEdit if the player is physically holding a gizmo.
+        if (_snapSetup.TryEnterSnapEditViaHeldGizmo())
         {
-            Debug.Log($"[VRPartBehaviour] ToggleSnapEdit → entering SnapEdit on '{gameObject.name}'.");
             _snapSetup.EnterSnapEditMode();
             if (_snapUI != null && _controllerUI != null)
                 _snapUI.Open(_snapSetup, _controllerUI);
         }
+        else
+        {
+            Debug.Log($"[VRPartBehaviour] ToggleSnapEdit — no gizmo held, SnapEdit not entered.");
+        }
     }
-
     public void ConfirmJoystick()
     {
         if (CurrentMode == PartMode.Parameters)
@@ -231,25 +219,24 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
         else if (_snapSetup != null && _snapSetup.IsInSnapEditMode)
             _snapUI?.Tick(Vector2.zero, true);
     }
-
     public void AddSnapPoint()
     {
-        if (_snapSetup == null || !_snapSetup.IsInSnapEditMode) return;
+        if (_snapSetup == null) return;
+        if (CurrentMode != PartMode.Frozen) return;
+        if (_snapSetup.IsInSnapEditMode) return;
         _snapSetup.AddSnapPoint();
-        _snapUI?.Repopulate(_snapSetup);
     }
-
     public void DeleteSnapPoint()
     {
-        if (_snapSetup == null || !_snapSetup.IsInSnapEditMode) return;
+        if (_snapSetup == null) return;
+        if (CurrentMode != PartMode.Frozen) return;
+        if (_snapSetup.IsInSnapEditMode) return;
+        if (!_snapSetup.IsHoldingGizmo) return;
         _snapSetup.DeleteActiveSnapPoint();
-        _snapUI?.Repopulate(_snapSetup);
     }
-
     // ─────────────────────────────────────────────────────────────────────────
     // Grab callbacks
     // ─────────────────────────────────────────────────────────────────────────
-
     private void OnGrabbed(SelectEnterEventArgs args)
     {
         var activePart = ModeManager.Instance?.ActivePart;
@@ -264,10 +251,10 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
         _highlight?.SetHighlight(false);
         Debug.Log($"[VRPartBehaviour] Grabbed '{gameObject.name}'.");
     }
-
     private void OnReleased(SelectExitEventArgs args)
     {
         _isBeingHeld = false;
+        // _isBeingAimedAt stays — controller may still hover after release
         Debug.Log($"[VRPartBehaviour] Released '{gameObject.name}'. Mode={CurrentMode}");
 
         if (CurrentMode != PartMode.Frozen && !IsPlaced)
@@ -286,11 +273,19 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
         if (posOk && rotOk) AssemblyController.Instance.TrySnap(this);
         else AssemblyController.Instance.ReportError(this);
     }
-
+    private void OnHoverEntered(HoverEnterEventArgs args)
+    {
+        _isBeingAimedAt = true;
+        Debug.Log($"[VRPartBehaviour] Hover entered '{gameObject.name}'.");
+    }
+    private void OnHoverExited(HoverExitEventArgs args)
+    {
+        _isBeingAimedAt = false;
+        Debug.Log($"[VRPartBehaviour] Hover exited '{gameObject.name}'.");
+    }
     // ─────────────────────────────────────────────────────────────────────────
     // Freeze coroutine
     // ─────────────────────────────────────────────────────────────────────────
-
     private IEnumerator FreezeNextFrame()
     {
         yield return null;
@@ -308,30 +303,20 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
 
         Debug.Log($"[VRPartBehaviour] Freeze complete on '{gameObject.name}'. Active gizmo is grabbable.");
     }
-
     // ─────────────────────────────────────────────────────────────────────────
     // Public query
     // ─────────────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Returns true while the player is physically holding this part.
-    /// Uses a manually tracked flag because _grab.interactorsSelecting is
-    /// cleared when _grab.enabled is set to false (e.g. during EnterFreeze),
-    /// which would cause FindHeldPart to always return null.
-    /// </summary>
     public bool IsBeingHeld() => _isBeingHeld;
-
+    public bool IsBeingAimedAt() => _isBeingAimedAt;
     // ─────────────────────────────────────────────────────────────────────────
     // Utilities
     // ─────────────────────────────────────────────────────────────────────────
-
     private void RestorePhysics()
     {
         _rb.isKinematic = false;
         _rb.useGravity = true;
         _rb.WakeUp();
     }
-
     private void SetCollidersEnabled(bool enabled)
     {
         foreach (var col in GetComponentsInChildren<Collider>())
@@ -340,11 +325,9 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
             col.enabled = enabled;
         }
     }
-
     private bool IsGizmoCollider(Collider col) =>
         col.GetComponentInParent<SnapPointSetup>() != null &&
         col.GetComponentInParent<VRPartBehaviour>() == null;
-
     public void ConfigureGrab(XRGrabInteractable grab)
     {
         if (settings == null) return;
@@ -365,29 +348,38 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
         grab.trackRotation = settings.trackRotation;
         RestorePhysics();
     }
-
     // ─────────────────────────────────────────────────────────────────────────
     // Material alpha (URP + Standard)
     // ─────────────────────────────────────────────────────────────────────────
-
     private void SetPartAlpha(float alpha)
     {
         bool transparent = alpha < 1f;
+        var gizmoRoots = new HashSet<GameObject>();
+        if (_snapSetup != null)
+            foreach (var g in _snapSetup.GetGizmos())
+                if (g) gizmoRoots.Add(g);
+
         foreach (var r in GetComponentsInChildren<Renderer>(includeInactive: true))
         {
-            if (r.GetComponentInParent<SnapPointSetup>() != null &&
-                r.GetComponentInParent<VRPartBehaviour>() == null) continue;
+            // Walk up to see if this renderer is inside a gizmo root
+            bool isGizmo = false;
+            var t = r.transform;
+            while (t != null && t != transform)
+            {
+                if (gizmoRoots.Contains(t.gameObject)) { isGizmo = true; break; }
+                t = t.parent;
+            }
+            if (isGizmo) continue;
+
             foreach (var mat in r.materials)
                 ApplyAlphaToMaterial(mat, alpha, transparent);
         }
     }
-
     private static void ApplyAlphaToMaterial(Material mat, float alpha, bool transparent)
     {
         if (mat.HasProperty("_BaseColor")) ApplyUrpAlpha(mat, alpha, transparent);
         else if (mat.HasProperty("_Color")) ApplyStandardAlpha(mat, alpha, transparent);
     }
-
     private static void ApplyUrpAlpha(Material mat, float alpha, bool transparent)
     {
         mat.SetFloat("_Surface", transparent ? 1f : 0f);
@@ -413,7 +405,6 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
         }
         var c = mat.GetColor("_BaseColor"); c.a = alpha; mat.SetColor("_BaseColor", c);
     }
-
     private static void ApplyStandardAlpha(Material mat, float alpha, bool transparent)
     {
         if (transparent)
@@ -434,11 +425,9 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
         }
         var c = mat.GetColor("_Color"); c.a = alpha; mat.SetColor("_Color", c);
     }
-
     // ─────────────────────────────────────────────────────────────────────────
     // Editor helper
     // ─────────────────────────────────────────────────────────────────────────
-
     private void Reset()
     {
         var rb = gameObject.GetOrAddComponent<Rigidbody>();

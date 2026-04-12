@@ -107,10 +107,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1633855120621521535}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 130, y: 50}
+  m_SizeDelta: {x: -100, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1441521167415934553
 CanvasRenderer:
@@ -267,8 +267,6 @@ MonoBehaviour:
   label: {fileID: 884054551676371819}
   arrowLeft: {fileID: 9169634785728771369}
   arrowRight: {fileID: 2047654594150051844}
-  addSnapButton: {fileID: 0}
-  deleteSnapButton: {fileID: 0}
 --- !u!222 &7016811323962903641
 CanvasRenderer:
   m_ObjectHideFlags: 0

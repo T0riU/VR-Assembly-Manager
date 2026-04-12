@@ -40,11 +40,13 @@ public class AssemblySettings : ScriptableObject
 
     [Tooltip("BUTTON — While snap point UI is open: deletes the current snap point.")]
     public InputActionReference deleteSnapPointAction;
-    [Tooltip("VALUE Vector2 — Left/Right axis used to navigate UI widgets. " +
-             "Assign the joystick/thumbstick Primary2DAxis action. " +
-             "Must be a Value action returning Vector2, NOT a Button action.")]
-    public InputActionReference navigateAction;
+    [Header("─── Input Actions (Parameters Menu) ──────────────────────────────")]
+    [Tooltip("VALUE Vector2 — Joystick for navigating the Order/Parameters UI widget.")]
+    public InputActionReference parametersNavigateAction;
 
+    [Header("─── Input Actions (Snap Edit Menu) ────────────────────────────────")]
+    [Tooltip("VALUE Vector2 — Joystick for navigating the Snap Point relation UI widget.")]
+    public InputActionReference snapEditNavigateAction;
     [Header("─── Snap Tolerances ─────────────────────────────────────────────")]
     [Tooltip("Maximum distance in metres between part and snap point for snap to trigger")]
     public float snapDistance = 0.06f;
@@ -86,4 +88,8 @@ public class AssemblySettings : ScriptableObject
     public float snapHapticDuration = 0.06f;
     public float errorHapticAmplitude = 0.45f;
     public float errorHapticDuration = 0.25f;
+
+    [Header("─── Order Label ──────────────────────────────────────────────────")]
+    [Tooltip("Height above part pivot in world units for the floating order label.")]
+    public float orderLabelHeightOffset = 0.3f;
 }
