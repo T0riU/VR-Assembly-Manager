@@ -15,13 +15,15 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
     public event Action OnAddSnapPoint;
     public event Action OnDeleteSnapPoint;
 
+    public event Action OnDeletePartPressed;
+    public event Action OnDeleteModeCloseButtonPressed;
+    public event Action OnMenuPressed;
     public Vector2 ParametersAxis { get; private set; }
     public Vector2 SnapEditAxis { get; private set; }
 
     // ─────────────────────────────────────────────────────────────────────────
     // Lifecycle
     // ─────────────────────────────────────────────────────────────────────────
-
     private void Awake()
     {
         Debug.Log($"[XRIInputHandler] Awake — settings={(settings != null ? settings.name : "NULL")}");
@@ -44,13 +46,15 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
         Bind(settings.confirmAction, () => FireEvent("OnJoystickClick", ref OnJoystickClick));
         Bind(settings.addSnapPointAction, () => FireEvent("OnAddSnapPoint", ref OnAddSnapPoint));
         Bind(settings.deleteSnapPointAction, () => FireEvent("OnDeleteSnapPoint", ref OnDeleteSnapPoint));
+        Bind(settings.deletePartAction, () => FireEvent("OnDeletePartPressed", ref OnDeletePartPressed));
+        Bind(settings.deleteModeClose, () => FireEvent("OnDeleteModeCloseButtonPressed", ref OnDeleteModeCloseButtonPressed));
+        Bind(settings.enterMenuMode, () => FireEvent("OnMenuPressed", ref OnMenuPressed));
 
         EnableValueAction(settings.parametersNavigateAction, "parametersNavigateAction");
         EnableValueAction(settings.snapEditNavigateAction, "snapEditNavigateAction");
 
         Debug.Log("[XRIInputHandler] OnEnable complete — all bindings attempted.");
     }
-
     private void OnDisable()
     {
         Debug.Log("[XRIInputHandler] OnDisable — unbinding all actions.");
@@ -64,11 +68,13 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
         Unbind(settings.confirmAction);
         Unbind(settings.addSnapPointAction);
         Unbind(settings.deleteSnapPointAction);
+        Unbind(settings.deletePartAction);
+        Unbind(settings.deleteModeClose);
+        Unbind(settings.enterMenuMode);
 
         settings.parametersNavigateAction?.action.Disable();
         settings.snapEditNavigateAction?.action.Disable();
     }
-
     private void Update()
     {
         if (settings == null) return;
@@ -87,28 +93,23 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
         Debug.Log($"[XRIInputHandler] {name} '{r.action.name}' enabled.");
     }
     // ─────────────────────────────────────────────────────────────────────────
-    // Event fire helper — logs subscriber count so you know if ModeManager
-    // has subscribed before the first button press
+    // Event fire helper
     // ─────────────────────────────────────────────────────────────────────────
-
     private static void FireEvent(string eventName, ref Action evt)
     {
         int count = evt?.GetInvocationList().Length ?? 0;
         Debug.Log($"[XRIInputHandler] '{eventName}' fired — subscriber count: {count}");
 
         if (count == 0)
-            Debug.LogWarning($"[XRIInputHandler] '{eventName}' has NO subscribers. ModeManager may not have called Start yet, or is missing from the scene.");
+            Debug.LogWarning($"[XRIInputHandler] '{eventName}' has NO subscribers.");
 
         evt?.Invoke();
     }
-
     // ─────────────────────────────────────────────────────────────────────────
     // Binding helpers
     // ─────────────────────────────────────────────────────────────────────────
-
     private readonly System.Collections.Generic.Dictionary<InputActionReference, Action<InputAction.CallbackContext>>
         _bindings = new();
-
     private void Bind(InputActionReference r, Action callback)
     {
         if (r == null)
@@ -119,11 +120,10 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
 
         if (r.action == null)
         {
-            Debug.LogWarning($"[XRIInputHandler] Bind — r.action is NULL for reference '{r.name}'. Check your Input Action Asset.");
+            Debug.LogWarning($"[XRIInputHandler] Bind — r.action is NULL for reference '{r.name}'.");
             return;
         }
 
-        // Guard: don't double-bind the same reference.
         if (_bindings.ContainsKey(r))
         {
             Debug.LogWarning($"[XRIInputHandler] Bind — '{r.action.name}' is already bound, skipping duplicate.");
@@ -142,11 +142,9 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
 
         Debug.Log($"[XRIInputHandler] Bound '{r.action.name}' (enabled={r.action.enabled}, bindings={r.action.bindings.Count})");
 
-        // Log each binding path so you can verify the correct device/button is wired.
         foreach (var b in r.action.bindings)
             Debug.Log($"[XRIInputHandler]   binding path: '{b.effectivePath}' overridePath: '{b.overridePath}'");
     }
-
     private void Unbind(InputActionReference r)
     {
         if (r == null) return;

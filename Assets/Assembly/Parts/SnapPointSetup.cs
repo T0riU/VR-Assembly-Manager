@@ -554,7 +554,44 @@ public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
     }
 
     // ── Relation API ──────────────────────────────────────────────────────────
+    public void RemoveRelationsTo(HashSet<GameObject> gizmosToRemove)
+    {
+        bool anyChanged = false;
 
+        foreach (var sp in _snapPoints)
+        {
+            if (sp.relatedPoint == null) continue;
+            if (sp.relatedPoint.snapTransform == null) continue;
+
+            bool belongs = false;
+
+            if (gizmosToRemove.Contains(sp.relatedPoint.snapTransform.gameObject))
+            {
+                belongs = true;
+            }
+            else
+            {
+                var parent = sp.relatedPoint.snapTransform.parent;
+                while (parent != null)
+                {
+                    if (gizmosToRemove.Contains(parent.gameObject)) { belongs = true; break; }
+                    parent = parent.parent;
+                }
+            }
+
+            if (!belongs) continue;
+            if (sp.relatedPoint.relatedPoint == sp)
+                sp.relatedPoint.relatedPoint = null;
+
+            sp.relatedPoint = null;
+            anyChanged = true;
+
+            Debug.Log($"[SnapPointSetup] RemoveRelationsTo — очищена связь '{sp.label}' на '{gameObject.name}'.");
+        }
+
+        if (anyChanged)
+            RefreshAllGizmoLabels();
+    }
     public void SetRelation(int sourceIndex, SnapPointData targetData)
     {
         if (sourceIndex < 0 || sourceIndex >= _snapPoints.Count) return;

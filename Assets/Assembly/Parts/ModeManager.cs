@@ -60,6 +60,13 @@ public class ModeManager : MonoBehaviour
     {
         Debug.Log($"[ModeManager] OnFreezePressed — ActivePart={ActivePartName()}");
 
+        // Block if Delete Mode is on.
+        if (DeleteModeManager.Instance != null && DeleteModeManager.Instance.IsDeleteModeActive)
+        {
+            Debug.LogWarning("[ModeManager] OnFreezePressed ignored — Delete Mode is active.");
+            return;
+        }
+
         // Already frozen → unfreeze.
         if (ActivePart != null && ActivePart.CurrentMode == VRPartBehaviour.PartMode.Frozen)
         {
@@ -84,6 +91,8 @@ public class ModeManager : MonoBehaviour
 
         Acquire(target);
         target.EnterFreeze();
+        DeleteModeManager.Instance?.CloseMenu();
+        XRCalloutManager.Instance?.ShowAllWithKey(AssemblySettings.CalloutKeyFreeze);
     }
     private void OnSnapEditPressed()
     {
@@ -100,6 +109,13 @@ public class ModeManager : MonoBehaviour
     private void OnParametersPressed()
     {
         Debug.Log($"[ModeManager] OnParametersPressed — ActivePart={ActivePartName()}");
+
+        // Block if Delete Mode is on.
+        if (DeleteModeManager.Instance != null && DeleteModeManager.Instance.IsDeleteModeActive)
+        {
+            Debug.LogWarning("[ModeManager] OnParametersPressed ignored — Delete Mode is active.");
+            return;
+        }
 
         // Already in Parameters → exit.
         if (ActivePart != null && ActivePart.CurrentMode == VRPartBehaviour.PartMode.Parameters)
@@ -125,21 +141,13 @@ public class ModeManager : MonoBehaviour
 
         Acquire(target);
         target.EnterParameters();
+        DeleteModeManager.Instance?.CloseMenu();
+        XRCalloutManager.Instance?.ShowAllWithKey(AssemblySettings.CalloutKeyOrder);
     }
-    private void OnJoystickClick()
-    {
-        ActivePart?.ConfirmJoystick();
-    }
-    private void OnAddSnapPoint()
-    {
-        Debug.Log($"[ModeManager] OnAddSnapPoint — ActivePart={ActivePartName()}");
-        ActivePart?.AddSnapPoint();
-    }
-    private void OnDeleteSnapPoint()
-    {
-        Debug.Log($"[ModeManager] OnDeleteSnapPoint — ActivePart={ActivePartName()}");
-        ActivePart?.DeleteSnapPoint();
-    }
+
+    private void OnJoystickClick() => ActivePart?.ConfirmJoystick();
+    private void OnAddSnapPoint() => ActivePart?.AddSnapPoint();
+    private void OnDeleteSnapPoint() => ActivePart?.DeleteSnapPoint();
     // ─────────────────────────────────────────────────────────────────────────
     // Target resolution — held OR aimed
     // ─────────────────────────────────────────────────────────────────────────
@@ -153,8 +161,7 @@ public class ModeManager : MonoBehaviour
             return held;
         }
 
-        // 2. XR hover — controller is already tracking this part via XRI
-        //    This fires when the controller highlights a part ready to grab
+        // 2. XR hover
         foreach (var p in PartRegistry.Instance.GetOrderedParts())
         {
             if (p is VRPartBehaviour b && b.IsBeingAimedAt() && !b.IsPlaced)
@@ -164,7 +171,7 @@ public class ModeManager : MonoBehaviour
             }
         }
 
-        // 3. Manual SphereCast fallback (for cases where XRI hover isn't active)
+        // 3. Manual SphereCast fallback
         if (raycastOrigin == null) return null;
 
         var ray = new Ray(raycastOrigin.position, raycastOrigin.forward);
@@ -176,13 +183,11 @@ public class ModeManager : MonoBehaviour
 
         foreach (var hit in hits)
         {
-            // Skip gizmo colliders
             if (hit.collider.GetComponentInParent<SnapPointSetup>() != null &&
                 hit.collider.GetComponentInParent<VRPartBehaviour>() == null) continue;
 
             var part = hit.collider.GetComponentInParent<VRPartBehaviour>();
-            if (part == null || part.IsPlaced) continue;
-            if (hit.distance >= closest) continue;
+            if (part == null || part.IsPlaced || hit.distance >= closest) continue;
 
             closest = hit.distance;
             target = part;
@@ -194,7 +199,7 @@ public class ModeManager : MonoBehaviour
         return target;
     }
     // ─────────────────────────────────────────────────────────────────────────
-    // Public API called by VRPartBehaviour
+    // Public API called by VRPartBehaviour / DeleteModeManager
     // ─────────────────────────────────────────────────────────────────────────
     public void ForceRelease(VRPartBehaviour part)
     {
@@ -250,8 +255,15 @@ public class ModeManager : MonoBehaviour
 
         switch (part.CurrentMode)
         {
-            case VRPartBehaviour.PartMode.Frozen: part.ExitFreeze(); break;
-            case VRPartBehaviour.PartMode.Parameters: part.ExitParameters(); break;
+            case VRPartBehaviour.PartMode.Frozen:
+                part.ExitFreeze();
+                XRCalloutManager.Instance?.ShowAllWithKey(AssemblySettings.CalloutKeyNone);
+                break;
+
+            case VRPartBehaviour.PartMode.Parameters:
+                part.ExitParameters();
+                XRCalloutManager.Instance?.ShowAllWithKey(AssemblySettings.CalloutKeyNone);
+                break;
             default:
                 Debug.LogWarning($"[ModeManager] Release — '{part.name}' was in mode {part.CurrentMode}.");
                 break;
@@ -298,7 +310,6 @@ public class ModeManager : MonoBehaviour
     // ─────────────────────────────────────────────────────────────────────────
     // Debug helpers
     // ─────────────────────────────────────────────────────────────────────────
-
     private string ActivePartName() => ActivePart != null ? ActivePart.name : "null";
     private string ActivePartMode() => ActivePart != null ? ActivePart.CurrentMode.ToString() : "—";
 }

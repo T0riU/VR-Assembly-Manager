@@ -66,11 +66,23 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
             Debug.LogError($"[VRPartBehaviour] settings is null on '{gameObject.name}'.");
             return;
         }
-        int partIndex = PartRegistry.Instance.GetOrderedParts().Count;
-        OrderIndex = partIndex;
-        PartIndex = partIndex;                          // stored on SnapPointSetup below
+        var existing = PartRegistry.Instance.GetOrderedParts();
+        var usedIndices = new HashSet<int>();
+        foreach (var p in existing)
+        {
+            if (p is VRPartBehaviour vrp)
+                usedIndices.Add(vrp.PartIndex);
+        }
+        int nextIndex = 0;
+        while (usedIndices.Contains(nextIndex)) nextIndex++;
+
+        OrderIndex = nextIndex;
+        PartIndex = nextIndex;
+
+        if (!System.Text.RegularExpressions.Regex.IsMatch(gameObject.name, @"^P\d+$"))
+            gameObject.name = $"P{nextIndex}";
+
         PartRegistry.Instance.Register(this);
-        gameObject.name = $"P{partIndex}";               // rename the part GameObject
 
         _grab.selectEntered.AddListener(OnGrabbed);
         _grab.selectExited.AddListener(OnReleased);
@@ -90,6 +102,9 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
         _orderUI = ui.orderUI;
         _snapUI = ui.snapUI;
         _snapSetup.PartIndex = PartRegistry.Instance.GetOrderedParts().IndexOf(this);
+        var lm = PartLabelManager.Instance;
+        if (lm != null && lm.IsInitialized)
+            lm.CreateLabelForPart(this);
     }
     private void OnDestroy()
     {
@@ -178,6 +193,7 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
             Debug.LogError("[VRPartBehaviour] _orderUI or _controllerUI null.");
 
         Debug.Log($"[VRPartBehaviour] EnterParameters on '{gameObject.name}'.");
+        LocomotionBlocker.Instance?.BlockMovement();
     }
     public void ExitParameters()
     {
@@ -188,6 +204,7 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
         _orderUI?.Close();
 
         Debug.Log($"[VRPartBehaviour] ExitParameters on '{gameObject.name}'.");
+        LocomotionBlocker.Instance?.UnblockMovement();
     }
     public void ToggleSnapEdit()
     {
@@ -197,6 +214,7 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
         {
             Debug.Log($"[VRPartBehaviour] ToggleSnapEdit → closing SnapEdit on '{gameObject.name}'.");
             _snapUI?.Close();
+            LocomotionBlocker.Instance?.UnblockMovement();
             return;
         }
 
@@ -206,6 +224,7 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
             _snapSetup.EnterSnapEditMode();
             if (_snapUI != null && _controllerUI != null)
                 _snapUI.Open(_snapSetup, _controllerUI);
+            LocomotionBlocker.Instance?.BlockMovement();
         }
         else
         {

@@ -24,7 +24,11 @@ MonoBehaviour:
   confirmAction: {fileID: 3442512258574235175, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
   addSnapPointAction: {fileID: -7234344747772883446, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
   deleteSnapPointAction: {fileID: -4759166823430910231, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
-  navigateAction: {fileID: 5821243788702992414, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  deletePartAction: {fileID: -5358426683356137060, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  deleteModeClose: {fileID: -6587402719425216163, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  enterMenuMode: {fileID: 3041141656188675954, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  parametersNavigateAction: {fileID: 5357125287949631926, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  snapEditNavigateAction: {fileID: 5357125287949631926, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
   snapDistance: 0.06
   snapAngle: 35
   snapPointMaterials:
@@ -40,13 +44,17 @@ MonoBehaviour:
   inactiveSnapAlpha: 0.4
   snapGizmoPrefab: {fileID: 5568138498837684802, guid: 912a456d5cd5e4f469d472fc5ae01868, type: 3}
   assemblyTimeLimit: 120
-  highlightColor: {r: 1, g: 0.85, b: 0.1, a: 1}
-  errorColor: {r: 0.18039215, g: 0.18423067, b: 1, a: 1}
+  highlightColor: {r: 0.10196078, g: 0.93133, b: 1, a: 1}
+  errorColor: {r: 1, g: 0.5881628, b: 0.18039215, a: 1}
+  deleteHighlightColor: {r: 1, g: 0.3, b: 0.1, a: 1}
   pulseSpeed: 2
   snapHapticAmplitude: 0.15
   snapHapticDuration: 0.06
   errorHapticAmplitude: 0.45
   errorHapticDuration: 0.25
   orderLabelHeightOffset: 1
-  parametersNavigateAction: {fileID: 5357125287949631926, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
-  snapEditNavigateAction: {fileID: 5357125287949631926, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  spawnDistance: -2
+  partsParentTag: Parts
+  toggleCalloutsAction: {fileID: 0}
+  menuSpawnDistance: 1.5
+  locomotionTag: Player

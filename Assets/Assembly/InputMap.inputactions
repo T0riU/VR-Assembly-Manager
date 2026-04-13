@@ -86,6 +86,33 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "Delete Part [A]",
+                    "type": "Button",
+                    "id": "915721b3-8a6f-4ad3-aef4-abc1d02ffa0c",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Close Delete Mode [B]",
+                    "type": "Button",
+                    "id": "1f209247-9804-4fdd-bc30-a6845ce4c399",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "MenuAction",
+                    "type": "Button",
+                    "id": "3e3c796d-a5d1-4ebe-b013-a18ed237fcad",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -185,6 +212,39 @@
                     "processors": "",
                     "groups": "",
                     "action": "Ass [Joystick Press Right]",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "a3ce4af2-efaf-433b-9453-85395f47596b",
+                    "path": "<XRController>{RightHand}/{primaryButton} ",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Delete Part [A]",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "c5171d70-efb3-4e9a-aa44-b8237a58b42d",
+                    "path": "<XRController>{RightHand}/{secondaryButton}",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Close Delete Mode [B]",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "e167ec20-4131-4f89-a61d-4f51a24348fe",
+                    "path": "<XRController>{LeftHand}/menu",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "MenuAction",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

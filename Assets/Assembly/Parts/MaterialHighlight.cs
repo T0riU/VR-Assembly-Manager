@@ -11,13 +11,15 @@ public class MaterialHighlight : MonoBehaviour, IHighlightable
     private AssemblySettings _settings;
     private Renderer[] _renderers;
     private Color _originalColor;
-    private bool _pulsing;
+
+    private bool _pulsing;           // standard highlight
+    private bool _deletePulsing;     // delete-mode highlight
+
     private Coroutine _errorRoutine;
 
     // ─────────────────────────────────────────────────────────────────────────
     // Lifecycle
     // ─────────────────────────────────────────────────────────────────────────
-
     private void Awake()
     {
         _renderers = GetComponentsInChildren<Renderer>();
@@ -32,32 +34,45 @@ public class MaterialHighlight : MonoBehaviour, IHighlightable
             Debug.LogError($"[MaterialHighlight] No VRPartBehaviour on '{gameObject.name}'.");
             return;
         }
-
         if (part.settings == null)
         {
-            Debug.LogError($"[MaterialHighlight] VRPartBehaviour.settings is null on '{gameObject.name}' — assign AssemblySettings in Inspector.");
+            Debug.LogError($"[MaterialHighlight] VRPartBehaviour.settings is null on '{gameObject.name}'.");
             return;
         }
-
         _settings = part.settings;
     }
 
     private void Update()
     {
-        if (!_pulsing || _settings == null) return;
+        if (_settings == null) return;
 
-        float t = (Mathf.Sin(Time.time * _settings.pulseSpeed) + 1f) * 0.5f;
-        ApplyColor(Color.Lerp(_originalColor, _settings.highlightColor, t));
+        if (_deletePulsing)
+        {
+            float t = (Mathf.Sin(Time.time * _settings.pulseSpeed) + 1f) * 0.5f;
+            ApplyColor(Color.Lerp(_originalColor, _settings.deleteHighlightColor, t));
+            return;
+        }
+
+        if (_pulsing)
+        {
+            float t = (Mathf.Sin(Time.time * _settings.pulseSpeed) + 1f) * 0.5f;
+            ApplyColor(Color.Lerp(_originalColor, _settings.highlightColor, t));
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     // IHighlightable
     // ─────────────────────────────────────────────────────────────────────────
-
     public void SetHighlight(bool on)
     {
         _pulsing = on;
-        if (!on) ApplyColor(_originalColor);
+        if (!on && !_deletePulsing) ApplyColor(_originalColor);
+    }
+
+    public void SetDeleteHighlight(bool on)
+    {
+        _deletePulsing = on;
+        if (!on && !_pulsing) ApplyColor(_originalColor);
     }
 
     public void FlashError()
@@ -69,7 +84,6 @@ public class MaterialHighlight : MonoBehaviour, IHighlightable
     // ─────────────────────────────────────────────────────────────────────────
     // Private helpers
     // ─────────────────────────────────────────────────────────────────────────
-
     private IEnumerator ErrorFlashRoutine()
     {
         for (int i = 0; i < 3; i++)

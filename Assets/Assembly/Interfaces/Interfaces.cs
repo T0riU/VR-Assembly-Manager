@@ -10,6 +10,7 @@ public interface IPartBehaviour
     int OrderIndex { get; set; }
     bool IsPlaced { get; }
     void SnapTo(UnityEngine.Transform target);
+    int PartIndex { get; }
 }
 
 // ISnapPointProvider.cs
@@ -33,8 +34,8 @@ public interface IHighlightable
 {
     void SetHighlight(bool on);
     void FlashError();
+    void SetDeleteHighlight(bool on);
 }
-
 // IAssemblyController.cs
 // The orchestrator. Nothing depends on the concrete class.
 public interface IAssemblyController
