@@ -30,8 +30,7 @@ public class PrefabGridUI : MonoBehaviour
 
         for (int i = 0; i < source.Count; i++)
         {
-            var go = Instantiate(itemPrefab, content);
-            go.GetComponent<PrefabGridItemUI>()?.Init(source[i], i);
+            Instantiate(itemPrefab, content).GetComponent<PrefabGridItemUI>()?.Init(source[i], i);
         }
     }
 }

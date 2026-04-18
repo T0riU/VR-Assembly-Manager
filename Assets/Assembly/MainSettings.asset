@@ -58,3 +58,4 @@ MonoBehaviour:
   toggleCalloutsAction: {fileID: 0}
   menuSpawnDistance: 1.5
   locomotionTag: Player
+  notificationDuration: 5

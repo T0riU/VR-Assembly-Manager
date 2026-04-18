@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 public class DeleteModeManager : MonoBehaviour
@@ -9,6 +10,12 @@ public class DeleteModeManager : MonoBehaviour
     [Tooltip("The toggle button that activates / deactivates Delete Mode. " +
              "Its Image.fillCenter will be set to true when active, false when inactive.")]
     public Button deleteModeButton;
+    [Header("Edit Mode Menu Buttons")]
+    [Tooltip("Saves the assembly and returns to Main Menu (Edit Mode only).")]
+    public Button saveAndExitButton;
+
+    [Tooltip("Saves the assembly and immediately enters Assembly (play) Mode.")]
+    public Button saveAndStartAssemblyButton;
 
     // ─── State ───────────────────────────────────────────────────────────────
     public bool IsDeleteModeActive { get; private set; }
@@ -25,7 +32,6 @@ public class DeleteModeManager : MonoBehaviour
         if (Instance != null && Instance != this) { Destroy(this); return; }
         Instance = this;
     }
-
     private void Start()
     {
         // Grab settings from PartRegistry (shared singleton).
@@ -44,6 +50,18 @@ public class DeleteModeManager : MonoBehaviour
         {
             Debug.LogWarning("[DeleteModeManager] deleteModeButton is not assigned.");
         }
+        // ── Edit Mode action buttons ──────────────────────────────────────────
+        if (saveAndExitButton != null)
+            saveAndExitButton.onClick.AddListener(OnSaveAndExit);
+        else
+            Debug.LogWarning("[DeleteModeManager] saveAndExitButton is not assigned.");
+
+        if (saveAndStartAssemblyButton != null)
+            saveAndStartAssemblyButton.onClick.AddListener(OnSaveAndStartAssembly);
+        else
+            Debug.LogWarning("[DeleteModeManager] saveAndStartAssemblyButton is not assigned.");
+
+        // EditMode spawn menu is hidden at startup; only the Assembly menu stays visible
         if (spawnMenuRoot != null)
             spawnMenuRoot.SetActive(false);
         // Subscribe to input.
@@ -59,7 +77,6 @@ public class DeleteModeManager : MonoBehaviour
             Debug.LogError("[DeleteModeManager] ModeManager.Input is null — ensure ModeManager.Start() runs before DeleteModeManager.Start().");
         }
     }
-
     private void OnDestroy()
     {
         var input = ModeManager.Instance?.Input;
@@ -70,10 +87,10 @@ public class DeleteModeManager : MonoBehaviour
             input.OnMenuPressed -= OnMenuPressed;
         }
 
-        if (deleteModeButton != null)
-            deleteModeButton.onClick.RemoveListener(ToggleDeleteMode);
+        deleteModeButton?.onClick.RemoveListener(ToggleDeleteMode);
+        saveAndExitButton?.onClick.RemoveListener(OnSaveAndExit);
+        saveAndStartAssemblyButton?.onClick.RemoveListener(OnSaveAndStartAssembly);
     }
-
     private void Update()
     {
         if (!IsDeleteModeActive) return;
@@ -99,6 +116,102 @@ public class DeleteModeManager : MonoBehaviour
         }
         RefreshButtonVisual();
     }
+    private void OnSaveAndExit()
+    {
+        TrySaveCurrentAssembly(success =>
+        {
+            if (!success) return;
+
+            CloseMenu();
+            AppModeManager.Instance?.EnterMenu();
+
+            Debug.Log("[DeleteModeManager] Save & Exit → MainMenu.");
+        });
+    }
+    private void OnSaveAndStartAssembly()
+    {
+        TrySaveCurrentAssembly(success =>
+        {
+            if (!success) return;
+
+            // Resolve the assembly name that was just saved
+            string name = ResolveAssemblyName();
+
+            // Store name in AssemblyModeManager
+            if (AssemblyModeManager.Instance != null)
+                AssemblyModeManager.Instance.currentAssemblyName = name;
+
+            // Check saved file
+            string path = AssemblySaveSystem.Instance?.GetAssemblyFilePath(name);
+            if (!string.IsNullOrEmpty(path) && System.IO.File.Exists(path))
+            {
+                try
+                {
+                    var data = JsonUtility.FromJson<AssemblySaveData>(
+                        System.IO.File.ReadAllText(path));
+
+                    if (data != null && !data.isAssemblyBuildable)
+                    {
+                        ErrorPlate.Instance?.Show(
+                            "Assembly is not fully configured (missing relations).",
+                            new Color(1f, 0.6f, 0.1f));
+                        return;
+                    }
+                }
+                catch { }
+            }
+
+            CloseMenu();
+            AppModeManager.Instance?.EnterAssembly();
+
+            Debug.Log($"[DeleteModeManager] Save & Start Assembly → '{name}'.");
+        });
+    }
+    private void TrySaveCurrentAssembly(Action<bool> result)
+    {
+        if (AssemblySaveSystem.Instance == null)
+        {
+            ErrorPlate.Instance?.Show("Save system not available.", Color.red);
+            result(false);
+            return;
+        }
+
+        string name = ResolveAssemblyName();
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            ErrorPlate.Instance?.Show("Please enter an assembly name.", new Color(1f, 0.6f, 0.1f));
+            result(false);
+            return;
+        }
+
+        AssemblySaveSystem.Instance.SaveAssembly(name, ok =>
+        {
+            if (!ok)
+            {
+                ErrorPlate.Instance?.Show("Failed to save assembly.", Color.red);
+            }
+
+            result(ok);
+        });
+    }
+    public void CloseMenu()
+    {
+        if (!IsMenuOpen) return;
+        IsMenuOpen = false;
+        if (spawnMenuRoot != null)
+            spawnMenuRoot.SetActive(false);
+        Debug.Log("[DeleteModeManager] Menu closed by mode change.");
+    }
+    private string ResolveAssemblyName()
+    {
+        if (!string.IsNullOrEmpty(AssemblyModeManager.Instance?.currentAssemblyName))
+            return AssemblyModeManager.Instance.currentAssemblyName;
+        string generated = $"Assembly_{System.DateTime.Now:yyyyMMdd_HHmmss}";
+        if (AssemblyModeManager.Instance != null)
+            AssemblyModeManager.Instance.currentAssemblyName = generated;
+        return generated;
+    }
     private void OnDeleteModeCloseButtonPressed()
     {
         if (!IsDeleteModeActive) return;
@@ -107,12 +220,20 @@ public class DeleteModeManager : MonoBehaviour
     }
     private void OnMenuPressed()
     {
+        if (AppModeManager.Instance?.IsAssembly == true)
+        {
+            AssemblyModeManager.Instance?.ToggleAssemblyMenu();
+            return;
+        }
+
+        if (AppModeManager.Instance?.IsEdit != true) return;
+
         var active = ModeManager.Instance?.ActivePart;
         if (active != null &&
             (active.CurrentMode == VRPartBehaviour.PartMode.Frozen ||
              active.CurrentMode == VRPartBehaviour.PartMode.Parameters))
         {
-            Debug.LogWarning($"[DeleteModeManager] OnMenuPressed blocked part in {active.CurrentMode} mode.");
+            Debug.LogWarning($"[DeleteModeManager] OnMenuPressed blocked — part in {active.CurrentMode}.");
             return;
         }
 
@@ -227,7 +348,7 @@ public class DeleteModeManager : MonoBehaviour
         Destroy(part.gameObject);
 
         // 6. Rebuild OrderIndex sequence so there are no gaps.
-        RebuildOrder();
+        PartLabelManager.Instance?.RebuildOrder();
 
         Debug.Log("[DeleteModeManager] Part deleted and order rebuilt.");
     }
@@ -266,18 +387,6 @@ public class DeleteModeManager : MonoBehaviour
         }
     }
     // ─────────────────────────────────────────────────────────────────────────
-    // Order rebuild
-    // ─────────────────────────────────────────────────────────────────────────
-    private static void RebuildOrder()
-    {
-        var parts = PartRegistry.Instance.GetOrderedParts(); // already sorted by OrderIndex
-        for (int i = 0; i < parts.Count; i++)
-            parts[i].OrderIndex = i;
-
-        Debug.Log($"[DeleteModeManager] RebuildOrder — {parts.Count} parts renumbered.");
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
     // Target resolution (mirrors ModeManager logic)
     // ─────────────────────────────────────────────────────────────────────────
     private static VRPartBehaviour GetTargetPart()
@@ -300,13 +409,5 @@ public class DeleteModeManager : MonoBehaviour
     {
         if (_buttonImage == null) return;
         _buttonImage.fillCenter = IsDeleteModeActive;
-    }
-    public void CloseMenu()
-    {
-        if (!IsMenuOpen) return;
-        IsMenuOpen = false;
-        if (spawnMenuRoot != null)
-            spawnMenuRoot.SetActive(false);
-        Debug.Log("[DeleteModeManager] Menu closed by mode change.");
-    }
+    } 
 }

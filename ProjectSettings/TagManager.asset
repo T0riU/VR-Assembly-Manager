@@ -7,6 +7,7 @@ TagManager:
   - Anchor
   - XRInteractionManager
   - Parts
+  - Plug
   layers:
   - Default
   - TransparentFX
@@ -37,7 +38,7 @@ TagManager:
   - 
   - 
   - 
-  - 
+  - Test
   - XR Simulation
   - 
   m_SortingLayers:

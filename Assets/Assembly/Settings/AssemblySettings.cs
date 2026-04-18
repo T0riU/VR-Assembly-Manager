@@ -112,20 +112,32 @@ public class AssemblySettings : ScriptableObject
     [Header("─── Part Spawning ────────────────────────────────────────────────")]
     [Tooltip("Distance in front of the player/camera at which a newly spawned part is placed.")]
     public float spawnDistance = 0.5f;
-
+    [Tooltip("Horizontal random spread applied when spawning parts in front of the player.")]
+    public float spawnHorizontalSpread = 0.1f;
+    [Tooltip("Vertical random spread applied when spawning parts in front of the player.")]
+    public float spawnVerticalSpread = 0.05f;
     [Tooltip("Tag of the GameObject that acts as parent for all spawned parts in the scene (e.g. 'Parts').")]
     public string partsParentTag = "Parts";
     public const string CalloutKeyFreeze = "Freeze";
     public const string CalloutKeyOrder = "Order";
     public const string CalloutKeyDelete = "Delete";
     public const string CalloutKeyNone = "None";
+    public const string CalloutKeyMenu = "MainMenu";
+    public const string CalloutKeyAssembly = "Assembly";
+
     [Header("─── Tooltips ─────────────────────────────────────────────────────")]
     [Tooltip("BUTTON — Toggle visibility of all tooltips (callouts).")]
     public InputActionReference toggleCalloutsAction;
+
     [Header("─── Spawn Menu ───────────────────────────────────────────────────────")]
-    [Tooltip("Расстояние перед камерой/игроком, на котором появляется меню.")]
+    [Tooltip("Distance in front of the camera/player where the menu appears.")]
     public float menuSpawnDistance = 1.5f;
+
     [Header("─── Player ───────────────────────────────────────────────────────────")]
-    [Tooltip("Tag игрового объекта с компонентом движения (locomotion).")]
+    [Tooltip("Tag of the GameObject that has the locomotion component.")]
     public string locomotionTag = "Player";
+
+    [Header("Notifications")]
+    [Tooltip("How long (seconds) the ErrorPlate notification stays visible.")]
+    public float notificationDuration = 3f;
 }

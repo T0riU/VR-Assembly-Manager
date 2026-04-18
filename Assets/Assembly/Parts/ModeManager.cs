@@ -12,6 +12,7 @@ public class ModeManager : MonoBehaviour
     public Transform raycastOrigin;
     public float raycastDistance = 10f;
     public LayerMask raycastMask = ~0;
+    private bool _editModeEnabled = false;
 
     // ─────────────────────────────────────────────────────────────────────────
     // Lifecycle
@@ -58,6 +59,7 @@ public class ModeManager : MonoBehaviour
     // ─────────────────────────────────────────────────────────────────────────
     private void OnFreezePressed()
     {
+        if (!_editModeEnabled) return;
         Debug.Log($"[ModeManager] OnFreezePressed — ActivePart={ActivePartName()}");
 
         // Block if Delete Mode is on.
@@ -96,6 +98,7 @@ public class ModeManager : MonoBehaviour
     }
     private void OnSnapEditPressed()
     {
+        if (!_editModeEnabled) return;
         Debug.Log($"[ModeManager] OnSnapEditPressed — ActivePart={ActivePartName()}");
 
         if (ActivePart == null || ActivePart.CurrentMode != VRPartBehaviour.PartMode.Frozen)
@@ -108,6 +111,7 @@ public class ModeManager : MonoBehaviour
     }
     private void OnParametersPressed()
     {
+        if (!_editModeEnabled) return;
         Debug.Log($"[ModeManager] OnParametersPressed — ActivePart={ActivePartName()}");
 
         // Block if Delete Mode is on.
@@ -144,13 +148,13 @@ public class ModeManager : MonoBehaviour
         DeleteModeManager.Instance?.CloseMenu();
         XRCalloutManager.Instance?.ShowAllWithKey(AssemblySettings.CalloutKeyOrder);
     }
-
     private void OnJoystickClick() => ActivePart?.ConfirmJoystick();
     private void OnAddSnapPoint() => ActivePart?.AddSnapPoint();
     private void OnDeleteSnapPoint() => ActivePart?.DeleteSnapPoint();
     // ─────────────────────────────────────────────────────────────────────────
     // Target resolution — held OR aimed
     // ─────────────────────────────────────────────────────────────────────────
+  
     private VRPartBehaviour GetTargetPart()
     {
         // 1. Physically held — highest priority
@@ -226,6 +230,12 @@ public class ModeManager : MonoBehaviour
         }
         part.OrderIndex = newIndex;
         Debug.Log($"[ModeManager] SetPartOrder — '{part.name}' → {newIndex}.");
+    }
+    public void SetEditModeEnabled(bool enabled)
+    {
+        _editModeEnabled = enabled;
+        if (!enabled && ActivePart != null) ForceRelease(ActivePart);
+        Debug.Log($"[ModeManager] EditMode={enabled}");
     }
     // ─────────────────────────────────────────────────────────────────────────
     // Acquire / Release

@@ -15,4 +15,5 @@ public class SnapPointData
         label = lbl;
         relatedPoint = null;
     }
+    public SnapPointSetup Owner;
 }

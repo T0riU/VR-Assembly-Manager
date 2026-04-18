@@ -5,7 +5,6 @@ using UnityEngine.UI;
 public class PrefabSpawner : MonoBehaviour
 {
     public static PrefabSpawner Instance { get; private set; }
-
     [Tooltip("The camera / XR rig head used to determine spawn position and forward direction. " +
              "Leave null to fall back to Camera.main.")]
     public Transform playerHead;
@@ -64,12 +63,20 @@ public class PrefabSpawner : MonoBehaviour
         float yaw = playerHead.eulerAngles.y;
         Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
 
-        Vector3 spawnPos = playerHead.position + forward * dist;
-        spawnPos.y = playerHead.position.y;
+        Vector3 basePos = playerHead.position + forward * dist;
+        basePos.y = playerHead.position.y;
+
+        Vector3 randomOffset = new Vector3(
+            Random.Range(-_settings.spawnHorizontalSpread, _settings.spawnHorizontalSpread),
+            Random.Range(-_settings.spawnVerticalSpread, _settings.spawnVerticalSpread),
+            Random.Range(-_settings.spawnHorizontalSpread, _settings.spawnHorizontalSpread)
+        );
+
+        Vector3 spawnPos = basePos + randomOffset;
 
         var go = Instantiate(item.prefab, spawnPos, Quaternion.identity, _partsParent);
         go.name = item.displayName;
-
+        PartLabelManager.Instance?.RebuildOrder();
         Debug.Log($"[PrefabSpawner] Spawned '{item.displayName}' at {spawnPos} yaw={yaw:F1} " +
                   $"(parent={(_partsParent != null ? _partsParent.name : "scene root")}).");
     }

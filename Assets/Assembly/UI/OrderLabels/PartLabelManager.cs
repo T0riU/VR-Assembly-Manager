@@ -155,6 +155,18 @@ public class PartLabelManager : MonoBehaviour
         _initialized = true;
         BuildAllLabels();
     }
+    public void ShowLabelForPart(VRPartBehaviour part)
+    {
+        if (part == null) return;
+        var label = part.GetComponentInChildren<PartOrderLabel>(includeInactive: true);
+        label?.Show(part.OrderIndex);
+    }
+    public void HideLabelForPart(VRPartBehaviour part)
+    {
+        if (part == null) return;
+        var label = part.GetComponentInChildren<PartOrderLabel>(includeInactive: true);
+        label?.Hide();
+    }
     public void ShowAll()
     {
         if (_camera == null) _camera = Camera.main;
@@ -207,5 +219,14 @@ public class PartLabelManager : MonoBehaviour
         var entry = _entries[idx];
         if (entry.root != null) Destroy(entry.root);
         _entries.RemoveAt(idx);
+    }
+    public void RebuildOrder()
+    {
+        var parts = PartRegistry.Instance.GetOrderedParts();
+        for (int i = 0; i < parts.Count; i++)
+            parts[i].OrderIndex = i;
+
+        RefreshText();
+        Debug.Log($"[PartLabelManager] RebuildOrder — {parts.Count} parts renumbered.");
     }
 }

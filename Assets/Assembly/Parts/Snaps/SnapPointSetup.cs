@@ -4,23 +4,6 @@ using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using TMPro;
 
-/// <summary>
-/// Manages snap points and their gizmo representations.
-///
-/// FREEZE MODE  (SetGizmosVisible true, IsInSnapEditMode false):
-///   The active gizmo has XRGrabInteractable enabled.
-///   Player physically picks it up and repositions it.
-///   Pose saved back to snap point on SaveGizmoPoses() (called on ExitFreeze).
-///
-/// SNAP-EDIT MODE (IsInSnapEditMode true):
-///   ALL gizmos are static — kinematic, no grab, colliders off.
-///   Player uses joystick to scroll between snap points and confirm to select.
-///   On exit, the confirmed selection becomes the active (movable) gizmo in Freeze mode.
-///   Add / Delete work here. No gizmo moves.
-///
-/// All gizmos are children of the part's Transform.
-/// Material is applied only to non-Label renderers (Label child keeps its own look).
-/// </summary>
 public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
 {
     // ── State ─────────────────────────────────────────────────────────────────
@@ -105,7 +88,45 @@ public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
 
         Debug.Log($"[SnapPointSetup] SetGizmosVisible={visible} on '{gameObject.name}'.");
     }
+    public void SetGizmosVisibleNoPhysics(bool visible)
+    {
+        for (int i = 0; i < _gizmos.Count; i++)
+        {
+            if (!_gizmos[i]) continue;
+            _gizmos[i].SetActive(visible);
 
+            if (visible)
+            {
+                SetGizmoAlpha(_gizmos[i], 1f);
+
+                var grab = _gizmos[i].GetComponent<XRGrabInteractable>();
+                if (grab != null) grab.enabled = false;
+
+                foreach (var col in _gizmos[i].GetComponentsInChildren<Collider>())
+                    col.enabled = false;
+
+                var rb = _gizmos[i].GetComponent<Rigidbody>();
+                if (rb != null) { rb.isKinematic = true; rb.useGravity = false; }
+            }
+            else
+            {
+                // Restore physics for Freeze mode
+                var grab = _gizmos[i].GetComponent<XRGrabInteractable>();
+                if (grab != null) grab.enabled = true;
+
+                foreach (var col in _gizmos[i].GetComponentsInChildren<Collider>())
+                    col.enabled = true;
+
+                var rb = _gizmos[i].GetComponent<Rigidbody>();
+                if (rb != null) { rb.isKinematic = true; rb.useGravity = false; }
+            }
+        }
+
+        if (visible)
+            RefreshAllGizmoLabels();
+
+        Debug.Log($"[SnapPointSetup] SetGizmosVisibleNoPhysics={visible} on '{gameObject.name}'.");
+    }
     // ── SnapEdit mode ─────────────────────────────────────────────────────────
     public void EnterSnapEditMode()
     {
@@ -147,7 +168,10 @@ public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
         go.transform.SetParent(transform, worldPositionStays: false);
         go.transform.localPosition = Vector3.zero;
         go.transform.localRotation = Quaternion.identity;
-        _snapPoints.Add(new SnapPointData(go.transform, label));
+        _snapPoints.Add(new SnapPointData(go.transform, label)
+        {
+            Owner = this
+        });
         Debug.Log($"[SnapPointSetup] Added '{label}', total={_snapPoints.Count}.");
         RebuildGizmos();
         SetGizmosVisible(true);
@@ -216,7 +240,7 @@ public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
         // ── 2. Destroy the snapTransform GameObject (the invisible transform holder) ──
         if (deletedData.snapTransform != null)
             Destroy(deletedData.snapTransform.gameObject);
-
+        deletedData.Owner = null;
         _snapPoints.RemoveAt(deleteIndex);
 
         // ── 3. Destroy ONLY the gizmo prefab instance for this index ──────────
@@ -538,7 +562,10 @@ public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
         var go = new GameObject(label);
         go.transform.SetParent(transform, worldPositionStays: false);
         go.transform.localPosition = new Vector3(0f, 0f, 0.05f);
-        _snapPoints.Add(new SnapPointData(go.transform, label));
+        _snapPoints.Add(new SnapPointData(go.transform, label)
+        {
+            Owner = this
+        });
     }
 
     private string GenerateGizmoLabel()
@@ -592,73 +619,133 @@ public class SnapPointSetup : MonoBehaviour, ISnapPointProvider
         if (anyChanged)
             RefreshAllGizmoLabels();
     }
+    /// <summary>
+    /// Устанавливает отношение source → target по принципу иерархии:
+    ///   • Деталь не может ссылаться сама на себя.
+    ///   • У каждой детали только один родитель.
+    ///   • Нет циклов (A→B→A или A→B→C→A).
+    ///   • При конфликте старое отношение удаляется.
+    /// </summary>
     public void SetRelation(int sourceIndex, SnapPointData targetData)
     {
         if (sourceIndex < 0 || sourceIndex >= _snapPoints.Count) return;
-
         var source = _snapPoints[sourceIndex];
-
-        if (source.relatedPoint != null)
-        {
-            source.relatedPoint.relatedPoint = null;
-            Debug.Log($"[SnapPointSetup] Cleared old relation: '{source.label}'.");
-        }
 
         if (targetData == null)
         {
-            source.relatedPoint = null;
-            Debug.Log($"[SnapPointSetup] Relation cleared on '{source.label}'.");
-            // Refresh labels since relation text changed.
-            RefreshAllGizmoLabels();
+            ClearRelation(source);
+            RefreshBothSides(null);
             return;
         }
+        SnapPointSetup targetSetup = FindOwnerSetup(targetData);
+        if (targetSetup == this)
+        {
+            Debug.LogWarning("[SnapPointSetup] SetRelation: a part cannot reference itself.");
+            return;
+        }
+
+        if (WouldCreateCycle(targetSetup))
+        {
+            Debug.LogWarning("[SnapPointSetup] SetRelation: creating this relation would cause a cycle — rejected.");
+            return;
+        }
+
+        ClearRelation(source);
 
         if (targetData.relatedPoint != null)
         {
             targetData.relatedPoint.relatedPoint = null;
-            targetData.relatedPoint = null;
+            Debug.Log($"[SnapPointSetup] Cleared previous relation on '{targetData.label}'.");
         }
 
-        foreach (var p in PartRegistry.Instance.GetOrderedParts())
+        foreach (var osp in targetSetup.GetSnapPoints())
         {
-            var other = (p as VRPartBehaviour)?.GetComponent<SnapPointSetup>();
-            if (other == null) continue;
-            foreach (var sp in other.GetSnapPoints())
+            if (osp == targetData) continue;
+            if (osp.relatedPoint != null && FindOwnerSetup(osp.relatedPoint) == this)
             {
-                if (sp == source) continue;
-                if (sp.relatedPoint == targetData)
-                {
-                    sp.relatedPoint = null;
-                    Debug.Log($"[SnapPointSetup] Cleared stale pointer on '{sp.label}'.");
-                }
+                Debug.Log($"[SnapPointSetup] Clearing duplicate relation on '{osp.label}' → this.");
+                osp.relatedPoint.relatedPoint = null;
+                osp.relatedPoint = null;
             }
         }
-
+        foreach (var sp in _snapPoints)
+        {
+            if (sp == source) continue;
+            if (sp.relatedPoint != null && FindOwnerSetup(sp.relatedPoint) == targetSetup)
+            {
+                Debug.Log($"[SnapPointSetup] Clearing duplicate relation '{sp.label}' → targetSetup.");
+                sp.relatedPoint.relatedPoint = null;
+                sp.relatedPoint = null;
+            }
+        }
         source.relatedPoint = targetData;
         targetData.relatedPoint = source;
+        Debug.Log($"[SnapPointSetup] Relation: '{source.label}' ↔ '{targetData.label}'.");
 
-        Debug.Log($"[SnapPointSetup] Relation set: '{source.label}' ↔ '{targetData.label}'.");
-
-        // Refresh THIS part's gizmo labels so they show the new relation.
-        RefreshAllGizmoLabels();
-
-        // Also refresh the OTHER part's gizmo labels.
-        foreach (var p in PartRegistry.Instance.GetOrderedParts())
-        {
-            var other = (p as VRPartBehaviour)?.GetComponent<SnapPointSetup>();
-            if (other == null || other == this) continue;
-            foreach (var sp in other.GetSnapPoints())
-            {
-                if (sp == targetData)
-                {
-                    other.RefreshAllGizmoLabels();
-                    break;
-                }
-            }
-        }
+        RefreshBothSides(targetSetup);
     }
 
-    public IReadOnlyList<SnapPointData> GetSnapPoints() => _snapPoints;
+    // ─────────────────────────────────────────────────────────────────────────
+    // Helpers
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private void ClearRelation(SnapPointData sp)
+    {
+        if (sp.relatedPoint == null) return;
+        sp.relatedPoint.relatedPoint = null;
+        sp.relatedPoint = null;
+    }
+
+    /// <summary>Находит SnapPointSetup которому принадлежит данный SnapPointData.</summary>
+    private static SnapPointSetup FindOwnerSetup(SnapPointData data)
+    {
+        return data?.Owner;
+    }
+
+    /// <summary>
+    /// Проверяет: если мы установим source → targetSetup,
+    /// не образуется ли цикл (targetSetup → ... → this).
+    /// </summary>
+    private bool WouldCreateCycle(SnapPointSetup targetSetup)
+    {
+        if (targetSetup == null) return false;
+
+        // Идём по цепочке родителей от targetSetup вверх
+        var visited = new HashSet<SnapPointSetup>();
+        var current = targetSetup;
+
+        while (current != null)
+        {
+            if (current == this) return true; // цикл найден
+            if (!visited.Add(current)) break; // уже были здесь — защита
+
+            // Найти родителя current: кто-то чей relatedPoint принадлежит current
+            SnapPointSetup parent = null;
+            foreach (var p in PartRegistry.Instance.GetOrderedParts())
+            {
+                var setup = (p as VRPartBehaviour)?.GetComponent<SnapPointSetup>();
+                if (setup == null || setup == current) continue;
+                foreach (var sp in setup.GetSnapPoints())
+                {
+                    if (sp.relatedPoint != null && FindOwnerSetup(sp.relatedPoint) == current)
+                    {
+                        parent = setup;
+                        break;
+                    }
+                }
+                if (parent != null) break;
+            }
+            current = parent;
+        }
+        return false;
+    }
+
+    private void RefreshBothSides(SnapPointSetup other)
+    {
+        RefreshAllGizmoLabels();
+        other?.RefreshAllGizmoLabels();
+    }
+    public List<SnapPointData> GetSnapPoints() => _snapPoints;
 
     public List<string> GetRelationLabels(out List<SnapPointData> outDataList)
     {

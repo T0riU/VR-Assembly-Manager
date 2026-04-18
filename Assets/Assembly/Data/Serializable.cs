@@ -11,22 +11,19 @@ using UnityEngine;
 public class SnapPointSaveData
 {
     public string label;
-    // Local-space pose relative to the part's Transform.
     public SerializableVector3 localPosition;
     public SerializableQuaternion localRotation;
-    // Relation — null / empty string means no relation.
-    // Format: "partPrefabName|snapLabel"
-    // Resolved at load time via the part list.
-    public string relatedPartPrefabName;   // prefab name of the PARTNER part
-    public int relatedPartListIndex;    // index inside the saved part list
-    public string relatedSnapLabel;        // label of the partner snap point
+    // Empty relatedSnapLabel means no relation
+    public int relatedPartListIndex;
+    public string relatedSnapLabel;
 }
 
 [Serializable]
 public class PartSaveData
 {
-    public string prefabName;   // matches PrefabItem.prefabName in PrefabRegistry
+    public string prefabName;
     public int orderIndex;
+    public bool hasAtLeastOneRelation;
     public List<SnapPointSaveData> snapPoints = new();
 }
 
@@ -34,7 +31,20 @@ public class PartSaveData
 public class AssemblySaveData
 {
     public string assemblyName;
-    public string createdAt;          // ISO-8601 timestamp
+    public string createdAt;                    // ISO-8601 UTC
+
+    /// <summary>False when any part has zero relations. Set during save.</summary>
+    public bool isAssemblyBuildable = true;
+
+    /// <summary>Best completion time in seconds. 0 = never assembled.</summary>
+    public float bestAssemblyTime;
+
+    /// <summary>Most-recent completion time in seconds. 0 = never assembled.</summary>
+    public float lastAssemblyTime;
+
+    /// <summary>PNG thumbnail, Base64-encoded. Captured at save time.</summary>
+    public string thumbnailBase64;
+
     public List<PartSaveData> parts = new();
 }
 

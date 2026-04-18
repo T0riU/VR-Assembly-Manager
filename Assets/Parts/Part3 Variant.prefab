@@ -91,6 +91,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8513028046316734048, guid: 0aa5e7451cbbbf449b99ec80784434b4, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7281497961332624420}
+    - targetCorrespondingSourceObject: {fileID: 8513028046316734048, guid: 0aa5e7451cbbbf449b99ec80784434b4, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5431613415777474789}
   m_SourcePrefab: {fileID: 100100000, guid: 0aa5e7451cbbbf449b99ec80784434b4, type: 3}
 --- !u!1 &5328374717517442942 stripped
 GameObject:
@@ -312,3 +315,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::VRPartBehaviour
   settings: {fileID: 0}
+--- !u!114 &5431613415777474789
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5328374717517442942}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be386f6d0279f764ca15824508bb9d03, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PartPrefabTracker
+  PrefabName: Rt3

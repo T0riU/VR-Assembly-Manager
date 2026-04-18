@@ -9,6 +9,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 [RequireComponent(typeof(XRGrabInteractable))]
 [RequireComponent(typeof(MaterialHighlight))]
 [RequireComponent(typeof(SnapPointSetup))]
+[RequireComponent(typeof(PartPrefabTracker))]
 public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
 {
     [Header("Config")]
@@ -280,7 +281,6 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
             RestorePhysics();
 
         if (IsPlaced || CurrentMode == PartMode.Frozen) return;
-        if (AssemblyController.Instance == null || !AssemblyController.Instance.IsRunning) return;
         if (settings == null || _snapSetup == null) return;
 
         float dist = Vector3.Distance(transform.position, _snapSetup.SnapTransform.position);
@@ -288,9 +288,6 @@ public class VRPartBehaviour : MonoBehaviour, IPartBehaviour
 
         bool posOk = dist <= settings.snapDistance;
         bool rotOk = settings.snapAngle <= 0f || ang <= settings.snapAngle;
-
-        if (posOk && rotOk) AssemblyController.Instance.TrySnap(this);
-        else AssemblyController.Instance.ReportError(this);
     }
     private void OnHoverEntered(HoverEnterEventArgs args)
     {

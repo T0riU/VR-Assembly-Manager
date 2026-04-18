@@ -770,6 +770,7 @@ GameObject:
   - component: {fileID: 4426930718837517228}
   - component: {fileID: 3386503064193329261}
   - component: {fileID: 7880644296022897783}
+  - component: {fileID: 6640854660047177014}
   m_Layer: 5
   m_Name: AssebleItemPrefab
   m_TagString: Untagged
@@ -835,6 +836,23 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &6640854660047177014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4257906133522820479}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f07dac05d9841864480dcb797b338b67, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AssemblyGridItemUI
+  background: {fileID: 7880644296022897783}
+  nameLabel: {fileID: 7393748180612023891}
+  editButton: {fileID: 7773977296931494278}
+  playButton: {fileID: 7492800794332284213}
+  deleteButton: {fileID: 5232884676654890109}
 --- !u!1 &8187551464973444692
 GameObject:
   m_ObjectHideFlags: 0
@@ -1014,8 +1032,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 24
-  m_fontSizeBase: 24
+  m_fontSize: 18
+  m_fontSizeBase: 18
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
