@@ -29,9 +29,6 @@ public class SaveLoadUI : MonoBehaviour
 
     [Header("Feedback")]
     public TMP_Text statusLabel;
-
-    // ─────────────────────────────────────────────────────────────────────────
-
     private void Start()
     {
         saveButton?.onClick.AddListener(OnSave);
@@ -49,9 +46,6 @@ public class SaveLoadUI : MonoBehaviour
         loadButton?.onClick.RemoveListener(OnLoad);
         deleteButton?.onClick.RemoveListener(OnDelete);
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-
     private void OnSave()
     {
         string name = GenerateAssemblyName();
@@ -85,9 +79,6 @@ public class SaveLoadUI : MonoBehaviour
         if (ok) { ShowStatus($"[OK] Deleted \"{name}\"."); RefreshDropdown(); }
         else ShowStatus("[FAIL] Delete failed.", error: true);
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-
     public void RefreshDropdown()
     {
         if (assemblyDropdown == null) return;
@@ -103,7 +94,6 @@ public class SaveLoadUI : MonoBehaviour
         SetLoadDeleteInteractable(hasSaves);
         assemblyDropdown.RefreshShownValue();
     }
-
     private void SelectDropdown(string name)
     {
         if (assemblyDropdown == null) return;

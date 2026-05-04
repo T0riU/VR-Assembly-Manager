@@ -42,7 +42,7 @@ public class ModeManager : MonoBehaviour
         Input.OnAddSnapPoint += OnAddSnapPoint;
         Input.OnDeleteSnapPoint += OnDeleteSnapPoint;
 
-        Debug.Log("[ModeManager] Start — subscribed to all input events.");
+        //Debug.Log("[ModeManager] Start — subscribed to all input events.");
     }
     private void OnDestroy()
     {
@@ -113,15 +113,11 @@ public class ModeManager : MonoBehaviour
     {
         if (!_editModeEnabled) return;
         Debug.Log($"[ModeManager] OnParametersPressed — ActivePart={ActivePartName()}");
-
-        // Block if Delete Mode is on.
         if (DeleteModeManager.Instance != null && DeleteModeManager.Instance.IsDeleteModeActive)
         {
             Debug.LogWarning("[ModeManager] OnParametersPressed ignored — Delete Mode is active.");
             return;
         }
-
-        // Already in Parameters → exit.
         if (ActivePart != null && ActivePart.CurrentMode == VRPartBehaviour.PartMode.Parameters)
         {
             Release(ActivePart);
@@ -235,7 +231,7 @@ public class ModeManager : MonoBehaviour
     {
         _editModeEnabled = enabled;
         if (!enabled && ActivePart != null) ForceRelease(ActivePart);
-        Debug.Log($"[ModeManager] EditMode={enabled}");
+        //Debug.Log($"[ModeManager] EditMode={enabled}");
     }
     // ─────────────────────────────────────────────────────────────────────────
     // Acquire / Release
@@ -321,5 +317,4 @@ public class ModeManager : MonoBehaviour
     // Debug helpers
     // ─────────────────────────────────────────────────────────────────────────
     private string ActivePartName() => ActivePart != null ? ActivePart.name : "null";
-    private string ActivePartMode() => ActivePart != null ? ActivePart.CurrentMode.ToString() : "—";
 }

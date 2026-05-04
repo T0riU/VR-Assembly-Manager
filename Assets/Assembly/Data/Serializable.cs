@@ -2,10 +2,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Serializable data containers
-// These are pure data classes — no Unity lifecycle, no MonoBehaviour.
-// ─────────────────────────────────────────────────────────────────────────────
 
 [Serializable]
 public class SnapPointSaveData
@@ -13,7 +9,6 @@ public class SnapPointSaveData
     public string label;
     public SerializableVector3 localPosition;
     public SerializableQuaternion localRotation;
-    // Empty relatedSnapLabel means no relation
     public int relatedPartListIndex;
     public string relatedSnapLabel;
 }
@@ -31,7 +26,7 @@ public class PartSaveData
 public class AssemblySaveData
 {
     public string assemblyName;
-    public string createdAt;                    // ISO-8601 UTC
+    public string createdAt;      
 
     /// <summary>False when any part has zero relations. Set during save.</summary>
     public bool isAssemblyBuildable = true;

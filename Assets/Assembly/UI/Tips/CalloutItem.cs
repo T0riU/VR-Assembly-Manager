@@ -21,6 +21,8 @@ public enum CalloutID
     Left_Secondary,
     Left_Joysticke,
     Left_Grab,
+
+    Left_Menu,
 }
 [System.Serializable]
 public class CalloutItem

@@ -33,12 +33,8 @@ public class AssemblyPlayUI : MonoBehaviour
         toggleTipsButton?.onClick.AddListener(OnToggleTips);
         toggleGizmosButton?.onClick.AddListener(OnToggleGizmos);
         toggleLabelsButton?.onClick.AddListener(OnToggleLabels);
-
-        // Sync timer label with AssemblyStats
         if (AssemblyStats.Instance != null && timerLabel != null)
             AssemblyStats.Instance.SetTimerLabel(timerLabel);
-
-        // Subscribe to completion
         if (AssemblyStats.Instance != null)
             AssemblyStats.Instance.OnTimerStopped += OnAssemblyComplete;
         UpdateBestTimeLabel();
@@ -56,11 +52,6 @@ public class AssemblyPlayUI : MonoBehaviour
         if (AssemblyStats.Instance != null)
             AssemblyStats.Instance.OnTimerStopped -= OnAssemblyComplete;
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Button handlers
-    // ─────────────────────────────────────────────────────────────────────────
-
     private void OnStart()
     {
         AssemblyModeManager.Instance?.StartAssembly();
@@ -74,7 +65,6 @@ public class AssemblyPlayUI : MonoBehaviour
     private void OnExit()
     {
         AssemblyModeManager.Instance?.ExitAssemblyMode();
-        // AppModeManager.EnterMenu() is called inside ExitAssemblyMode
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -101,9 +91,6 @@ public class AssemblyPlayUI : MonoBehaviour
 
 
     // ─────────────────────────────────────────────────────────────────────────
-    // Completion
-    // ─────────────────────────────────────────────────────────────────────────
-
     private void OnAssemblyComplete(float elapsed)
     {
         string name = AssemblyModeManager.Instance?.currentAssemblyName;

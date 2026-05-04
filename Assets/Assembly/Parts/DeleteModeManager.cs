@@ -14,9 +14,6 @@ public class DeleteModeManager : MonoBehaviour
     [Tooltip("Saves the assembly and returns to Main Menu (Edit Mode only).")]
     public Button saveAndExitButton;
 
-    [Tooltip("Saves the assembly and immediately enters Assembly (play) Mode.")]
-    public Button saveAndStartAssemblyButton;
-
     // ─── State ───────────────────────────────────────────────────────────────
     public bool IsDeleteModeActive { get; private set; }
     public GameObject spawnMenuRoot;
@@ -34,12 +31,9 @@ public class DeleteModeManager : MonoBehaviour
     }
     private void Start()
     {
-        // Grab settings from PartRegistry (shared singleton).
         _settings = PartRegistry.Instance?.GetDefaultSettings();
         if (_settings == null)
             Debug.LogError("[DeleteModeManager] Could not retrieve AssemblySettings from PartRegistry.");
-
-        // Wire the toggle button.
         if (deleteModeButton != null)
         {
             _buttonImage = deleteModeButton.GetComponent<Image>();
@@ -50,21 +44,12 @@ public class DeleteModeManager : MonoBehaviour
         {
             Debug.LogWarning("[DeleteModeManager] deleteModeButton is not assigned.");
         }
-        // ── Edit Mode action buttons ──────────────────────────────────────────
         if (saveAndExitButton != null)
             saveAndExitButton.onClick.AddListener(OnSaveAndExit);
         else
             Debug.LogWarning("[DeleteModeManager] saveAndExitButton is not assigned.");
-
-        if (saveAndStartAssemblyButton != null)
-            saveAndStartAssemblyButton.onClick.AddListener(OnSaveAndStartAssembly);
-        else
-            Debug.LogWarning("[DeleteModeManager] saveAndStartAssemblyButton is not assigned.");
-
-        // EditMode spawn menu is hidden at startup; only the Assembly menu stays visible
         if (spawnMenuRoot != null)
             spawnMenuRoot.SetActive(false);
-        // Subscribe to input.
         var input = ModeManager.Instance?.Input;
         if (input != null)
         {
@@ -89,7 +74,6 @@ public class DeleteModeManager : MonoBehaviour
 
         deleteModeButton?.onClick.RemoveListener(ToggleDeleteMode);
         saveAndExitButton?.onClick.RemoveListener(OnSaveAndExit);
-        saveAndStartAssemblyButton?.onClick.RemoveListener(OnSaveAndStartAssembly);
     }
     private void Update()
     {
@@ -97,9 +81,6 @@ public class DeleteModeManager : MonoBehaviour
         UpdateDeleteHighlight();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Toggle
-    // ─────────────────────────────────────────────────────────────────────────
     public void ToggleDeleteMode()
     {
         IsDeleteModeActive = !IsDeleteModeActive;
@@ -126,45 +107,6 @@ public class DeleteModeManager : MonoBehaviour
             AppModeManager.Instance?.EnterMenu();
 
             Debug.Log("[DeleteModeManager] Save & Exit → MainMenu.");
-        });
-    }
-    private void OnSaveAndStartAssembly()
-    {
-        TrySaveCurrentAssembly(success =>
-        {
-            if (!success) return;
-
-            // Resolve the assembly name that was just saved
-            string name = ResolveAssemblyName();
-
-            // Store name in AssemblyModeManager
-            if (AssemblyModeManager.Instance != null)
-                AssemblyModeManager.Instance.currentAssemblyName = name;
-
-            // Check saved file
-            string path = AssemblySaveSystem.Instance?.GetAssemblyFilePath(name);
-            if (!string.IsNullOrEmpty(path) && System.IO.File.Exists(path))
-            {
-                try
-                {
-                    var data = JsonUtility.FromJson<AssemblySaveData>(
-                        System.IO.File.ReadAllText(path));
-
-                    if (data != null && !data.isAssemblyBuildable)
-                    {
-                        ErrorPlate.Instance?.Show(
-                            "Assembly is not fully configured (missing relations).",
-                            new Color(1f, 0.6f, 0.1f));
-                        return;
-                    }
-                }
-                catch { }
-            }
-
-            CloseMenu();
-            AppModeManager.Instance?.EnterAssembly();
-
-            Debug.Log($"[DeleteModeManager] Save & Start Assembly → '{name}'.");
         });
     }
     private void TrySaveCurrentAssembly(Action<bool> result)
@@ -285,9 +227,6 @@ public class DeleteModeManager : MonoBehaviour
 
         Debug.Log($"[DeleteModeManager] Menu placed at {targetPos} (distance={distance})");
     }
-    // ─────────────────────────────────────────────────────────────────────────
-    // Highlight tracking
-    // ─────────────────────────────────────────────────────────────────────────
     private void UpdateDeleteHighlight()
     {
         var target = GetTargetPart();
@@ -306,9 +245,6 @@ public class DeleteModeManager : MonoBehaviour
         _highlightedPart.GetComponent<IHighlightable>()?.SetDeleteHighlight(false);
         _highlightedPart = null;
     }
-    // ─────────────────────────────────────────────────────────────────────────
-    // Delete
-    // ─────────────────────────────────────────────────────────────────────────
     private void OnDeletePartPressed()
     {
         if (!IsDeleteModeActive) return;
@@ -322,7 +258,6 @@ public class DeleteModeManager : MonoBehaviour
 
         DeletePart(target);
     }
-
     private void DeletePart(VRPartBehaviour part)
     {
         Debug.Log($"[DeleteModeManager] Deleting part '{part.name}'.");
@@ -352,10 +287,6 @@ public class DeleteModeManager : MonoBehaviour
 
         Debug.Log("[DeleteModeManager] Part deleted and order rebuilt.");
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Snap relation cleanup
-    // ─────────────────────────────────────────────────────────────────────────
     private static void CleanupSnapRelations(VRPartBehaviour deletedPart)
     {
         var deletedSnap = deletedPart.GetComponent<SnapPointSetup>();
@@ -386,9 +317,6 @@ public class DeleteModeManager : MonoBehaviour
                 snap.RefreshAllGizmoLabels();
         }
     }
-    // ─────────────────────────────────────────────────────────────────────────
-    // Target resolution (mirrors ModeManager logic)
-    // ─────────────────────────────────────────────────────────────────────────
     private static VRPartBehaviour GetTargetPart()
     {
         // 1. Held part.
@@ -401,10 +329,6 @@ public class DeleteModeManager : MonoBehaviour
 
         return null;
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Button visual
-    // ─────────────────────────────────────────────────────────────────────────
     private void RefreshButtonVisual()
     {
         if (_buttonImage == null) return;

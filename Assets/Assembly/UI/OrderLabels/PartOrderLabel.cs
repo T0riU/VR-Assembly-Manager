@@ -15,10 +15,6 @@ public class PartOrderLabel : MonoBehaviour
     private Canvas _canvas;
     private Transform _partRoot;
     private Camera _camera;
-
-    // Whether this instance is managed by PartLabelManager.
-    // If true, PartLabelManager owns position/rotation updates — we do nothing in LateUpdate.
-    // If false (standalone, placed directly on a part child), we handle our own positioning.
     private bool _isManagedExternally;
 
     private void Awake()
@@ -50,8 +46,6 @@ public class PartOrderLabel : MonoBehaviour
     private void LateUpdate()
     {
         if (_isManagedExternally) return;
-
-        // Standalone mode: update position ourselves.
         if (_partRoot == null)
         {
             Debug.LogWarning($"[PartOrderLabel] LateUpdate '{gameObject.name}' — _partRoot is NULL, cannot position.");

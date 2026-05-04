@@ -10,8 +10,8 @@ public class XRCalloutManager : MonoBehaviour
     [Header("Global Switch")]
     public bool enableAll = true;
 
-    [Header("UI Toggle Button (как Delete Mode)")]
-    [Tooltip("Кнопка в UI для переключения видимости всех Tooltip-ов")]
+    [Header("UI Toggle Button (like Delete Mode)")]
+    [Tooltip("Button in the UI to toggle visibility of all tooltips")]
     public Button toggleCalloutsButton;
 
     [Header("All Callouts")]
@@ -48,30 +48,16 @@ public class XRCalloutManager : MonoBehaviour
         }
 
         var settings = PartRegistry.Instance?.GetDefaultSettings();
-        if (settings?.toggleCalloutsAction != null)
-        {
-            settings.toggleCalloutsAction.action.performed += OnToggleCalloutsAction;
-            settings.toggleCalloutsAction.action.Enable();
-            Debug.Log("[XRCalloutManager] toggleCalloutsAction bound.");
-        }
     }
 
     private void OnDestroy()
     {
-        var settings = PartRegistry.Instance?.GetDefaultSettings();
-        if (settings?.toggleCalloutsAction != null)
-            settings.toggleCalloutsAction.action.performed -= OnToggleCalloutsAction;
 
         if (toggleCalloutsButton != null)
             toggleCalloutsButton.onClick.RemoveListener(ToggleCalloutsVisibility);
     }
 
     // ─── Toggle Callouts ──────────────────────────────────────────────────────
-    private void OnToggleCalloutsAction(InputAction.CallbackContext ctx)
-    {
-        Debug.LogWarning("[XRCalloutManager] toggleCalloutsAction controller button pressed.");
-        ToggleCalloutsVisibility();
-    }
 
     public void ToggleCalloutsVisibility()
     {
@@ -111,7 +97,7 @@ public class XRCalloutManager : MonoBehaviour
 
     public void HideAll()
     {
-        if (!enableAll) return; // уже скрыты через ApplyGlobalState
+        if (!enableAll) return;
         HideAllImmediate();
     }
 
@@ -188,6 +174,6 @@ public class XRCalloutManager : MonoBehaviour
                 c.SetActive(false);
             }
         }
-        Debug.Log($"[XRCalloutManager] ShowAllWithKey('{key}')");
+        //Debug.Log($"[XRCalloutManager] ShowAllWithKey('{key}')");
     }
 }

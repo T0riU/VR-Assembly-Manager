@@ -65,16 +65,12 @@ public class PartLabelManager : MonoBehaviour
 
             float h = e.part.settings?.orderLabelHeightOffset ?? 0.3f;
             Vector3 worldPos = e.part.transform.position + Vector3.up * h;
-
-            // ── DIAGNOSTIC: warn if the label was reparented away from us ──
             if (e.root.transform.parent != transform)
             {
                 Debug.LogWarning($"[PartLabelManager] REPARENT DETECTED on label for '{e.part.name}'! " +
                                  $"Expected parent='{gameObject.name}' " +
                                  $"actual parent='{(e.root.transform.parent ? e.root.transform.parent.name : "SCENE ROOT")}'");
             }
-
-            // Always write world-space position (not localPosition).
             e.root.transform.position = worldPos;
 
             if (_camera != null)
@@ -110,7 +106,7 @@ public class PartLabelManager : MonoBehaviour
             }
             if (_entries.Exists(e => (Object)e.part == (Object)part))
             {
-                Debug.LogWarning($"[PartLabelManager] BuildAllLabels — label for '{part.name}' already exists, skipped.");
+                //Debug.LogWarning($"[PartLabelManager] BuildAllLabels — label for '{part.name}' already exists, skipped.");
                 continue;
             }
             CreateLabelForPart(part);
@@ -158,19 +154,26 @@ public class PartLabelManager : MonoBehaviour
     public void ShowLabelForPart(VRPartBehaviour part)
     {
         if (part == null) return;
-        var label = part.GetComponentInChildren<PartOrderLabel>(includeInactive: true);
-        label?.Show(part.OrderIndex);
+        var e = _entries.Find(x => (Object)x.part == (Object)part);
+        if (e == null)
+        {
+            CreateLabelForPart(part);
+            e = _entries.Find(x => (Object)x.part == (Object)part);
+            if (e == null) return;
+        }
+        e.text.text = $"O{part.OrderIndex}";
+        e.root.SetActive(true);
     }
     public void HideLabelForPart(VRPartBehaviour part)
     {
         if (part == null) return;
-        var label = part.GetComponentInChildren<PartOrderLabel>(includeInactive: true);
-        label?.Hide();
+        var e = _entries.Find(x => (Object)x.part == (Object)part);
+        if (e == null) return;
+        e.root.SetActive(false);
     }
     public void ShowAll()
     {
         if (_camera == null) _camera = Camera.main;
-
         EnsureInitialized();
 
         foreach (var e in _entries)
@@ -181,28 +184,17 @@ public class PartLabelManager : MonoBehaviour
                 e.root.transform.SetParent(transform, worldPositionStays: true);
 
             float h = e.part.settings?.orderLabelHeightOffset ?? 0.3f;
-            Vector3 worldPos = e.part.transform.position + Vector3.up * h;
-
-            e.root.transform.position = worldPos;
-
-            if (_camera != null)
-            {
-                Vector3 lookDir = worldPos - _camera.transform.position;
-                if (lookDir.sqrMagnitude > 0.0001f)
-                    e.root.transform.rotation = Quaternion.LookRotation(lookDir);
-            }
+            e.root.transform.position = e.part.transform.position + Vector3.up * h;
 
             e.text.text = $"O{e.part.OrderIndex}";
             e.root.SetActive(true);
         }
     }
-
     public void HideAll()
     {
         foreach (var e in _entries)
             e.root.SetActive(false);
     }
-
     public void RefreshText()
     {
         foreach (var e in _entries)
@@ -228,5 +220,12 @@ public class PartLabelManager : MonoBehaviour
 
         RefreshText();
         Debug.Log($"[PartLabelManager] RebuildOrder — {parts.Count} parts renumbered.");
+    }
+    public void ClearAll()
+    {
+        foreach (var e in _entries)
+            if (e.root != null) Destroy(e.root);
+        _entries.Clear();
+        _initialized = false;
     }
 }

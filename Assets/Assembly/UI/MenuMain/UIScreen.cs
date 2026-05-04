@@ -9,10 +9,7 @@ using TMPro;
 /// </summary>
 public abstract class UIScreen : MonoBehaviour
 {
-    /// <summary>Called by UINavigator just before this screen becomes visible.</summary>
     public virtual void OnShow() { }
-
-    /// <summary>Called by UINavigator just before this screen is hidden.</summary>
     public virtual void OnHide() { }
 
     public void Show() { gameObject.SetActive(true); OnShow(); }

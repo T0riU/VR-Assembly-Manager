@@ -1,19 +1,14 @@
 ﻿using System.Collections;
 using UnityEngine;
 
-/// <summary>
-/// Implements IHighlightable via material colour manipulation.
-/// To swap to a shader-outline highlight: write OutlineHighlight : MonoBehaviour, IHighlightable
-/// and replace this component on the prefab — no other code needs to change.
-/// </summary>
 public class MaterialHighlight : MonoBehaviour, IHighlightable
 {
     private AssemblySettings _settings;
     private Renderer[] _renderers;
     private Color _originalColor;
 
-    private bool _pulsing;           // standard highlight
-    private bool _deletePulsing;     // delete-mode highlight
+    private bool _pulsing;
+    private bool _deletePulsing;
 
     private Coroutine _errorRoutine;
 

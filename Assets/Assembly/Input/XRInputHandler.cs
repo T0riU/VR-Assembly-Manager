@@ -18,6 +18,9 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
     public event Action OnDeletePartPressed;
     public event Action OnDeleteModeCloseButtonPressed;
     public event Action OnMenuPressed;
+
+    //public event Action OnSuspendPressed;
+    //public event Action OnDisassemblePressed;
     public Vector2 ParametersAxis { get; private set; }
     public Vector2 SnapEditAxis { get; private set; }
 
@@ -26,12 +29,12 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
     // ─────────────────────────────────────────────────────────────────────────
     private void Awake()
     {
-        Debug.Log($"[XRIInputHandler] Awake — settings={(settings != null ? settings.name : "NULL")}");
+        //Debug.Log($"[XRIInputHandler] Awake — settings={(settings != null ? settings.name : "NULL")}");
     }
 
     private void OnEnable()
     {
-        Debug.Log("[XRIInputHandler] OnEnable called.");
+        //Debug.Log("[XRIInputHandler] OnEnable called.");
 
         if (settings == null)
         {
@@ -50,14 +53,23 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
         Bind(settings.deleteModeClose, () => FireEvent("OnDeleteModeCloseButtonPressed", ref OnDeleteModeCloseButtonPressed));
         Bind(settings.enterMenuMode, () => FireEvent("OnMenuPressed", ref OnMenuPressed));
 
+        Bind(settings.suspendAction, () => {
+            //FireEvent("OnSuspendPressed", ref OnSuspendPressed);
+            AssemblyModeManager.Instance?.OnSuspendButtonPressed();
+        });
+        Bind(settings.disassembleAction, () => {
+            //FireEvent("OnDisassemblePressed", ref OnDisassemblePressed);
+            AssemblyModeManager.Instance?.OnDisassembleButtonPressed();
+        });
+
         EnableValueAction(settings.parametersNavigateAction, "parametersNavigateAction");
         EnableValueAction(settings.snapEditNavigateAction, "snapEditNavigateAction");
 
-        Debug.Log("[XRIInputHandler] OnEnable complete — all bindings attempted.");
+        //Debug.Log("[XRIInputHandler] OnEnable complete — all bindings attempted.");
     }
     private void OnDisable()
     {
-        Debug.Log("[XRIInputHandler] OnDisable — unbinding all actions.");
+        //Debug.Log("[XRIInputHandler] OnDisable — unbinding all actions.");
 
         if (settings == null) return;
 
@@ -71,6 +83,8 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
         Unbind(settings.deletePartAction);
         Unbind(settings.deleteModeClose);
         Unbind(settings.enterMenuMode);
+        Unbind(settings.suspendAction);
+        Unbind(settings.disassembleAction);
 
         settings.parametersNavigateAction?.action.Disable();
         settings.snapEditNavigateAction?.action.Disable();
@@ -90,7 +104,7 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
         if (r.action.type != InputActionType.Value)
             Debug.LogError($"[XRIInputHandler] {name} must be type 'Value' (Vector2).");
         r.action.Enable();
-        Debug.Log($"[XRIInputHandler] {name} '{r.action.name}' enabled.");
+        //Debug.Log($"[XRIInputHandler] {name} '{r.action.name}' enabled.");
     }
     // ─────────────────────────────────────────────────────────────────────────
     // Event fire helper
@@ -98,7 +112,7 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
     private static void FireEvent(string eventName, ref Action evt)
     {
         int count = evt?.GetInvocationList().Length ?? 0;
-        Debug.Log($"[XRIInputHandler] '{eventName}' fired — subscriber count: {count}");
+        //Debug.Log($"[XRIInputHandler] '{eventName}' fired — subscriber count: {count}");
 
         if (count == 0)
             Debug.LogWarning($"[XRIInputHandler] '{eventName}' has NO subscribers.");
@@ -132,7 +146,7 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
 
         void Handler(InputAction.CallbackContext ctx)
         {
-            Debug.Log($"[XRIInputHandler] Raw InputAction fired: name='{r.action.name}' phase={ctx.phase} time={ctx.time:F3}");
+            //Debug.Log($"[XRIInputHandler] Raw InputAction fired: name='{r.action.name}' phase={ctx.phase} time={ctx.time:F3}");
             callback();
         }
 
@@ -140,10 +154,10 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
         r.action.performed += Handler;
         r.action.Enable();
 
-        Debug.Log($"[XRIInputHandler] Bound '{r.action.name}' (enabled={r.action.enabled}, bindings={r.action.bindings.Count})");
+        //Debug.Log($"[XRIInputHandler] Bound '{r.action.name}' (enabled={r.action.enabled}, bindings={r.action.bindings.Count})");
 
-        foreach (var b in r.action.bindings)
-            Debug.Log($"[XRIInputHandler]   binding path: '{b.effectivePath}' overridePath: '{b.overridePath}'");
+        //foreach (var b in r.action.bindings)
+        //    Debug.Log($"[XRIInputHandler]   binding path: '{b.effectivePath}' overridePath: '{b.overridePath}'");
     }
     private void Unbind(InputActionReference r)
     {
@@ -154,6 +168,6 @@ public class XRIInputHandler : MonoBehaviour, IInputHandler
         r.action.Disable();
         _bindings.Remove(r);
 
-        Debug.Log($"[XRIInputHandler] Unbound '{r.action?.name}'.");
+        //Debug.Log($"[XRIInputHandler] Unbound '{r.action?.name}'.");
     }
 }

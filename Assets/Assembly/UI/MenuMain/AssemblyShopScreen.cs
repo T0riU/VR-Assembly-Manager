@@ -4,10 +4,6 @@ using UnityEngine.UI;
 using TMPro;
 using System.IO;
 
-/// <summary>
-/// Assembly shop screen. Shows saved assemblies as scrollable grid cards.
-/// Each card is an AssemblyGridItemUI instance spawned into the ScrollView content.
-/// </summary>
 public class AssemblyShopScreen : UIScreen
 {
     [Header("Navigation")]
@@ -16,7 +12,7 @@ public class AssemblyShopScreen : UIScreen
 
     [Header("Grid")]
     public Transform gridContent;
-    public GameObject assemblyItemPrefab; // AssemblyGridItemUI prefab
+    public GameObject assemblyItemPrefab;
 
     [Header("Default thumbnail (shown for new/missing thumbnails)")]
     public Sprite defaultThumbnail;
@@ -34,9 +30,6 @@ public class AssemblyShopScreen : UIScreen
     }
 
     public override void OnShow() => Populate();
-
-    // ── Populate ──────────────────────────────────────────────────────────────
-
     public void Populate()
     {
         foreach (Transform child in gridContent)
@@ -65,15 +58,13 @@ public class AssemblyShopScreen : UIScreen
             });
         }
     }
-
-    // ── Actions ───────────────────────────────────────────────────────────────
-
     private void OnBack() => UINavigator.Instance?.GoBack();
 
     private void OnCreateNew()
     {
-        // Enter edit mode with a blank scene (no assembly loaded)
         AssemblySaveSystem.Instance?.ClearScenePublic();
+        if (AssemblyModeManager.Instance != null)
+            AssemblyModeManager.Instance.currentAssemblyName = string.Empty;
         UINavigator.Instance?.HideAll();
         AppModeManager.Instance?.EnterEdit();
     }
@@ -88,7 +79,6 @@ public class AssemblyShopScreen : UIScreen
 
         AppModeManager.Instance?.EnterEdit();
     }
-
     private void OnPlay(string name)
     {
         var data = LoadDataForPreview(name);
@@ -108,8 +98,6 @@ public class AssemblyShopScreen : UIScreen
 
         AppModeManager.Instance?.EnterAssembly();
     }
-    // ── Helpers ───────────────────────────────────────────────────────────────
-
     private static AssemblySaveData LoadDataForPreview(string name)
     {
         string path = AssemblySaveSystem.Instance?.GetAssemblyFilePath(name);

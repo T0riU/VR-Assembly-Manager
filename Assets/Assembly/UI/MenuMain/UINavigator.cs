@@ -14,9 +14,6 @@ public class UINavigator : MonoBehaviour
 
     private readonly Stack<UIScreen> _history = new();
     private UIScreen _current;
-
-    // ─────────────────────────────────────────────────────────────────────────
-
     private void Awake()
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
@@ -25,19 +22,12 @@ public class UINavigator : MonoBehaviour
 
     private void Start()
     {
-        // Hide all screens, then show the main menu
         mainMenu?.Hide();
         settingsMenu?.Hide();
         assemblyShopMenu?.Hide();
 
         GoTo(mainMenu);
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Public navigation
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /// <summary>Navigate to a screen, pushing the current one onto the back-stack.</summary>
     public void GoTo(UIScreen screen)
     {
         if (screen == null) return;
@@ -46,6 +36,7 @@ public class UINavigator : MonoBehaviour
             Debug.LogWarning($"[UINavigator] GoTo({screen.GetType().Name}) blocked — not in Menu mode.");
             return;
         }
+        MenuModeManager.Instance?.SetMenuRootVisible(true);
         if (_current != null)
         {
             _current.Hide();
@@ -53,10 +44,7 @@ public class UINavigator : MonoBehaviour
         }
         _current = screen;
         _current.Show();
-        Debug.Log($"[UINavigator] → {screen.GetType().Name}");
     }
-
-    /// <summary>Navigate back to the previous screen (pops the stack).</summary>
     public void GoBack()
     {
         if (_history.Count == 0) { Debug.LogWarning("[UINavigator] GoBack — stack empty."); return; }
@@ -68,17 +56,17 @@ public class UINavigator : MonoBehaviour
     public void HideAll()
     {
         _current?.Hide();
+        MenuModeManager.Instance?.SetMenuRootVisible(false);
     }
 
     public void ShowCurrent()
     {
+        MenuModeManager.Instance?.SetMenuRootVisible(true);
         if (_current != null)
             _current.Show();
         else
             GoTo(mainMenu);
     }
-
-    /// <summary>Navigate directly to main menu, clearing the history.</summary>
     public void GoToMainMenu()
     {
         _current?.Hide();

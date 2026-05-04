@@ -20,7 +20,6 @@ public class PrefabGridItemUI : MonoBehaviour
         addButton.onClick.RemoveAllListeners();
         addButton.onClick.AddListener(OnAddClicked);
 
-        Debug.Log($"[PrefabGridItemUI] Initialized id={id} name='{data.displayName}'");
     }
 
     private void OnAddClicked()

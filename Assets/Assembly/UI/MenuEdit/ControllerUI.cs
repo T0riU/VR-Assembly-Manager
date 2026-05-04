@@ -1,10 +1,5 @@
 ﻿using UnityEngine;
 
-/// <summary>
-/// Attach to the controller GameObject (Left or Right hand).
-/// Keeps a world-space canvas floating above the controller.
-/// Other systems call Show() / Hide() to display panels.
-/// </summary>
 [RequireComponent(typeof(Canvas))]
 public class ControllerUI : MonoBehaviour
 {
@@ -18,7 +13,6 @@ public class ControllerUI : MonoBehaviour
         canvas = GetComponent<Canvas>();
     }
 
-    /// <summary>Re-parents panel into this canvas and makes it visible.</summary>
     public void Show(GameObject panel)
     {
         if (!panel) return;

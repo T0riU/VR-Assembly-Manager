@@ -5,8 +5,6 @@ using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 public class LocomotionBlocker : MonoBehaviour
 {
     public static LocomotionBlocker Instance { get; private set; }
-
-    // Список компонентов движения которые надо блокировать
     private ContinuousMoveProvider[] _moveProviders;
     private bool _blocked;
 
@@ -32,8 +30,6 @@ public class LocomotionBlocker : MonoBehaviour
 
         if (_moveProviders.Length == 0)
             Debug.LogWarning("[LocomotionBlocker] No ContinuousMoveProvider found on player.");
-        else
-            Debug.Log($"[LocomotionBlocker] Found {_moveProviders.Length} ContinuousMoveProvider(s).");
     }
 
     public void BlockMovement()

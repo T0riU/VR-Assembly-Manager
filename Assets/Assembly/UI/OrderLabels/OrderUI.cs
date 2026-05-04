@@ -1,9 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-// Shown in Parameters mode. Lets the player pick this part's assembly order index.
-// Reuses SelectionWidget for navigation.
-
 public class OrderUI : MonoBehaviour
 {
     public SelectionWidget widget;
@@ -26,9 +23,6 @@ public class OrderUI : MonoBehaviour
     }
     public void Close()
     {
-        // Persist whatever is currently highlighted before closing.
-        // This means if the player scrolled to Step 3 but never pressed confirm,
-        // closing still applies that selection.
         if (_targetPart != null)
             OnConfirmed(widget.CurrentIndex);
 
@@ -38,8 +32,6 @@ public class OrderUI : MonoBehaviour
         _cachedUI = null;
         Debug.Log("[OrderUI] Closed.");
     }
-
-    // Called every frame by AssemblyController while open
     public void Tick(Vector2 joystick, bool confirmPressed)
     {
         widget.HandleJoystick(joystick);
@@ -54,14 +46,11 @@ public class OrderUI : MonoBehaviour
             Debug.Log($"[OrderUI] Same index {newIndex} — no change.");
             return;
         }
-
-        // Swap with whoever currently holds newIndex.
         foreach (var p in PartRegistry.Instance.GetOrderedParts())
         {
             if ((p as MonoBehaviour) == _targetPart) continue;
             if (p.OrderIndex != newIndex) continue;
             p.OrderIndex = oldIndex;
-            // Refresh the swapped part's floating label if it happens to be visible.
             (p as MonoBehaviour)?.GetComponentInChildren<PartOrderLabel>(true)?.Show(oldIndex);
             Debug.Log($"[OrderUI] Swapped '{(p as MonoBehaviour)?.name}' → index {oldIndex}.");
             break;
@@ -69,7 +58,6 @@ public class OrderUI : MonoBehaviour
 
         _targetPart.OrderIndex = newIndex;
         PartLabelManager.Instance?.RefreshText();
-        // Refresh the active part's own floating label immediately.
         _targetPart.GetComponentInChildren<PartOrderLabel>(true)?.Show(newIndex);
 
         _onOrderChanged?.Invoke();

@@ -3,7 +3,7 @@
     "name": "InputMap",
     "maps": [
         {
-            "name": "Edit",
+            "name": "MainMap",
             "id": "fbfcb793-6b08-47ca-8d3b-94fee74cac36",
             "actions": [
                 {
@@ -109,6 +109,24 @@
                     "name": "MenuAction",
                     "type": "Button",
                     "id": "3e3c796d-a5d1-4ebe-b013-a18ed237fcad",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Suspend [A]",
+                    "type": "Button",
+                    "id": "b5cf4cb4-13ad-4e3c-8bb8-cb79f807e62e",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Disassemble [B]",
+                    "type": "Button",
+                    "id": "ddbdd19a-7272-406d-aebc-df0d8a83385a",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -245,6 +263,28 @@
                     "processors": "",
                     "groups": "",
                     "action": "MenuAction",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "4e44e4d8-c813-444d-853b-b41f50250a5a",
+                    "path": "<XRController>{RightHand}/{primaryButton} ",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Suspend [A]",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "66fe47f4-3154-4271-8cf2-fdb52be4cb51",
+                    "path": "<XRController>{RightHand}/{secondaryButton}",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Disassemble [B]",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

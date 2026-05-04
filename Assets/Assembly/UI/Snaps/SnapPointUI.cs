@@ -33,7 +33,6 @@ public class SnapPointUI : MonoBehaviour
 
     public void Close()
     {
-        // Commit whatever the widget is currently on.
         int committed = widget.CurrentIndex;
         OnConfirmed(committed);
 
@@ -63,7 +62,6 @@ public class SnapPointUI : MonoBehaviour
     private void OnConfirmed(int index)
     {
         if (_setup == null || _dataList == null) return;
-        // index 0 = "-" (null relation), anything else is a real SnapPointData.
         _setup.SetRelation(_setup.ActiveIndex, index == 0 ? null : _dataList[index]);
         Debug.Log($"[SnapPointUI] Relation confirmed: index={index}.");
     }

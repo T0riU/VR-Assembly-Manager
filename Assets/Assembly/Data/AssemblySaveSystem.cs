@@ -33,7 +33,7 @@ public class AssemblySaveSystem : MonoBehaviour
     public float spawnArcAngle = 140f;
     [Tooltip("Vertical offset relative to camera position.")]
     public float spawnHeightOffset = -0.25f;
-    private string SaveDirectory => Path.Combine(Path.GetDirectoryName(Application.dataPath), "AssembliesыRoot");
+    private string SaveDirectory => Path.Combine(Path.GetDirectoryName(Application.dataPath), "AssembliesRoot");
     public string GetAssemblyFilePath(string name) => GetFilePath(name);
     public void ClearScenePublic() => ClearScene();
     private void Awake()
@@ -42,11 +42,7 @@ public class AssemblySaveSystem : MonoBehaviour
         Instance = this;
         Directory.CreateDirectory(SaveDirectory);
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
     // Public API
-    // ─────────────────────────────────────────────────────────────────────────
-
     public void SaveAssembly(string assemblyName, Action<bool> onComplete = null)
     {
         if (string.IsNullOrWhiteSpace(assemblyName))
@@ -56,7 +52,6 @@ public class AssemblySaveSystem : MonoBehaviour
         }
         StartCoroutine(SaveCoroutine(assemblyName, onComplete));
     }
-
     public bool LoadAssembly(string assemblyName)
     {
         string path = GetFilePath(assemblyName);
@@ -158,8 +153,6 @@ public class AssemblySaveSystem : MonoBehaviour
 
         onComplete?.Invoke(ok);
     }
-
-
     private AssemblySaveData BuildSaveData(string assemblyName, string thumbnailBase64)
     {
         var data = new AssemblySaveData
@@ -232,10 +225,7 @@ public class AssemblySaveSystem : MonoBehaviour
         return data;
 }
 
-    // ─────────────────────────────────────────────────────────────────────────
     // Load — apply saved data to scene
-    // ─────────────────────────────────────────────────────────────────────────
-
     private void SpawnAllPartsInArc(AssemblySaveData data)
     {
         Transform parent = GetPartsParent();
@@ -257,6 +247,8 @@ public class AssemblySaveSystem : MonoBehaviour
             }
 
             var go = Instantiate(prefab, positions[i], Quaternion.identity, parent);
+            var rb = go.GetComponent<Rigidbody>();
+            if (rb != null) rb.interpolation = RigidbodyInterpolation.Interpolate;
             var vrPart = go.GetComponent<VRPartBehaviour>();
             if (vrPart == null)
             {
@@ -300,6 +292,16 @@ public class AssemblySaveSystem : MonoBehaviour
 
             RestoreSnapRelations(snapSetup, partData, spawnedParts);
         }
+        // ── Phase 5: Register AssemblyPart components ─────────────────────────────
+        foreach (var vrPart in spawnedParts)
+        {
+            if (vrPart == null) continue;
+
+            var ap = vrPart.GetComponent<AssemblyPart>();
+            if (ap == null) ap = vrPart.gameObject.AddComponent<AssemblyPart>();
+
+            ap.SetAllAttachPointVisualsVisible(false);
+        }
     }
     private List<Vector3> ComputeArcPositions(int count)
     {
@@ -336,7 +338,6 @@ public class AssemblySaveSystem : MonoBehaviour
 
         return positions;
     }
-
     private static void RestoreSnapPoses(
         VRPartBehaviour vrPart, SnapPointSetup snapSetup, PartSaveData partData)
     {
@@ -391,9 +392,6 @@ public class AssemblySaveSystem : MonoBehaviour
                 snapSetup.SetRelation(j, target);
         }
     }
-    // ─────────────────────────────────────────────────────────────────────────
-    // Clear scene
-    // ─────────────────────────────────────────────────────────────────────────
 
     private void ClearScene()
     {
@@ -429,7 +427,6 @@ public class AssemblySaveSystem : MonoBehaviour
 
         Debug.Log("[AssemblySaveSystem] Scene cleared.");
     }
-
     private string CaptureThumbnailBase64()
     {
         Camera cam = thumbnailCamera != null ? thumbnailCamera : Camera.main;
@@ -454,16 +451,11 @@ public class AssemblySaveSystem : MonoBehaviour
         return Convert.ToBase64String(bytes);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Helpers
-    // ─────────────────────────────────────────────────────────────────────────
-
     private Transform GetPartsParent()
     {
         var go = GameObject.FindWithTag(partsParentTag);
         return go != null ? go.transform : null;
     }
-
     private string GetFilePath(string name) =>
         Path.Combine(SaveDirectory, SanitizeFileName(name) + ".json");
 
@@ -472,7 +464,6 @@ public class AssemblySaveSystem : MonoBehaviour
         foreach (char c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
         return name;
     }
-
     private static string GetPrefabName(VRPartBehaviour vrPart)
     {
         var t = vrPart.GetComponent<PartPrefabTracker>();

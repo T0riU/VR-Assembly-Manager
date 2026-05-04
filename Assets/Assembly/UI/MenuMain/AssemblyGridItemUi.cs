@@ -3,16 +3,11 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-/// <summary>
-/// Single card in the AssemblyShopScreen grid.
-/// Prefab layout: background Image, name TMP_Text, edit/play/delete Buttons.
-/// </summary>
 public class AssemblyGridItemUI : MonoBehaviour
 {
     [Header("Refs")]
     public Image background;
     public TMP_Text nameLabel;
-    //public TMP_Text infoLabel;
     public Button editButton;
     public Button playButton;
     public Button deleteButton;
@@ -31,7 +26,6 @@ public class AssemblyGridItemUI : MonoBehaviour
 
         if (background != null) background.sprite = thumbnail;
         if (nameLabel != null) nameLabel.text = assemblyName;
-        //if (infoLabel != null) infoLabel.text = infoText;
 
         editButton?.onClick.RemoveAllListeners();
         editButton?.onClick.AddListener(() => onEdit?.Invoke(_assemblyName));

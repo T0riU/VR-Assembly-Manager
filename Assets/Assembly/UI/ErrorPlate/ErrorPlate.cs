@@ -1,45 +1,33 @@
 ﻿using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 using TMPro;
 
-/// <summary>
-/// Singleton notification plate.
-/// Attach to the Canvas GameObject that already exists in the scene.
-///
-/// Call:  ErrorPlate.Instance.Show("Your message here");
-///        ErrorPlate.Instance.Show("Custom message", color: Color.red, duration: 5f);
-///
-/// The canvas is positioned in front of the player camera, shown for
-/// <see cref="AssemblySettings.notificationDuration"/> seconds, then hidden.
-/// </summary>
 [RequireComponent(typeof(Canvas))]
 public class ErrorPlate : MonoBehaviour
 {
     public static ErrorPlate Instance { get; private set; }
 
-    // ── Inspector ─────────────────────────────────────────────────────────────
     [Header("References")]
-    [Tooltip("TMP label that displays the message text.")]
     public TMP_Text messageLabel;
+    [Tooltip("TMP label showing countdown e.g. '2.5s'")]
+    public TMP_Text countdownLabel;
+    [Tooltip("Button that hides the plate immediately")]
+    public Button closeButton;
 
     [Header("Placement")]
-    [Tooltip("Distance in front of the camera.")]
-    public float forwardDistance = 1.5f;
-    [Tooltip("Vertical offset relative to camera position.")]
+    public float forwardDistance = 1f;
     public float heightOffset = 0f;
-    [Tooltip("The plate always faces the camera (billboard).")]
     public bool faceCamera = true;
 
-    [Header("Defaults (overridden by AssemblySettings if available)")]
-    [Tooltip("Seconds the plate stays visible when no duration is passed explicitly.")]
+    [Header("Defaults")]
     public float defaultDuration = 3f;
-    public Color defaultColor = new Color(0.2f, 1f, 0.4f); // green
+    public Color defaultColor = new Color(0.2f, 1f, 0.4f);
 
-    // ── Private ───────────────────────────────────────────────────────────────
     private Canvas _canvas;
     private Coroutine _hideCoroutine;
+    private float _remainingTime;
 
-    // ─────────────────────────────────────────────────────────────────────────
     private void Awake()
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
@@ -47,24 +35,28 @@ public class ErrorPlate : MonoBehaviour
 
         _canvas = GetComponent<Canvas>();
         _canvas.enabled = false;
+
+        if (closeButton != null)
+            closeButton.onClick.AddListener(HideImmediate);
     }
 
-    // ═════════════════════════════════════════════════════════════════════════
-    // Public API
-    // ═════════════════════════════════════════════════════════════════════════
+    private void Update()
+    {
+        if (!_canvas.enabled) return;
+        if (_remainingTime <= 0f) return;
 
-    /// <summary>
-    /// Shows the notification plate in front of the player with the given message.
-    /// Uses duration from AssemblySettings if available, otherwise <see cref="defaultDuration"/>.
-    /// </summary>
+        _remainingTime -= Time.deltaTime;
+
+        if (countdownLabel != null)
+            countdownLabel.text = Mathf.Max(0f, _remainingTime).ToString("F1") + "s";
+    }
+
     public void Show(string message)
     {
         float dur = ResolveSettings()?.notificationDuration ?? defaultDuration;
-        Color color = defaultColor;
-        ShowInternal(message, color, dur);
+        ShowInternal(message, defaultColor, dur);
     }
 
-    /// <summary>Shows with explicit color and duration overrides.</summary>
     public void Show(string message, Color color, float duration = -1f)
     {
         float dur = duration > 0f
@@ -73,32 +65,48 @@ public class ErrorPlate : MonoBehaviour
         ShowInternal(message, color, dur);
     }
 
-    /// <summary>Hide immediately without waiting for the timer.</summary>
+    public void ShowStats(AssemblyStats stats, float duration = 15f)
+    {
+        if (stats == null) return;
+
+        string text = stats.GetSummary();
+        Color color = stats.ScoreFinal >= 0.8f
+            ? new Color(0.2f, 1f, 0.4f)   // green — good result
+            : stats.ScoreFinal >= 0.6f
+                ? new Color(1f, 0.85f, 0f) // yellow — ok
+                : new Color(1f, 0.3f, 0.3f); // red — poor
+
+        ShowInternal(text, color, duration);
+        Debug.Log("[ErrorPlate] ShowStats called.");
+    }
+
     public void HideImmediate()
     {
         if (_hideCoroutine != null) { StopCoroutine(_hideCoroutine); _hideCoroutine = null; }
         _canvas.enabled = false;
+        _remainingTime = 0f;
+
+        if (countdownLabel != null) countdownLabel.text = "";
+        Debug.Log("[ErrorPlate] Hidden immediately.");
     }
 
-    // ═════════════════════════════════════════════════════════════════════════
-    // Internal
-    // ═════════════════════════════════════════════════════════════════════════
-
+ 
     private void ShowInternal(string message, Color color, float duration)
     {
-        // Cancel any running hide timer
         if (_hideCoroutine != null) { StopCoroutine(_hideCoroutine); _hideCoroutine = null; }
 
-        // Set text & colour
         if (messageLabel != null)
         {
             messageLabel.text = message;
             messageLabel.color = color;
         }
 
-        // Position canvas in front of player
-        PlaceInFrontOfPlayer();
+        _remainingTime = duration;
 
+        if (countdownLabel != null)
+            countdownLabel.text = duration.ToString("F1") + "s";
+
+        PlaceInFrontOfPlayer();
         _canvas.enabled = true;
         _hideCoroutine = StartCoroutine(HideAfter(duration));
 
@@ -131,8 +139,11 @@ public class ErrorPlate : MonoBehaviour
     {
         yield return new WaitForSeconds(seconds);
         _canvas.enabled = false;
+        _remainingTime = 0f;
         _hideCoroutine = null;
-        Debug.Log("[ErrorPlate] Hidden.");
+
+        if (countdownLabel != null) countdownLabel.text = "";
+        Debug.Log("[ErrorPlate] Hidden by timer.");
     }
 
     private static AssemblySettings ResolveSettings() =>

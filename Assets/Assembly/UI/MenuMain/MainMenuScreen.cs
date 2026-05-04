@@ -2,9 +2,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// Main menu.  Buttons: Play → AssemblyShopMenu, Settings → SettingsMenu, Quit.
-/// </summary>
 public class MainMenuScreen : UIScreen
 {
     [Header("Buttons")]
@@ -30,9 +27,6 @@ public class MainMenuScreen : UIScreen
     {
         AppModeManager.Instance?.EnterMenu();
     }
-
-    // ── Handlers ──────────────────────────────────────────────────────────────
-
     private void OnPlay() => UINavigator.Instance?.GoTo(UINavigator.Instance.assemblyShopMenu);
     private void OnSettings() => UINavigator.Instance?.GoTo(UINavigator.Instance.settingsMenu);
 

@@ -1,11 +1,5 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
-
-/// <summary>
-/// Central registry of all spawnable part prefabs.
-/// Assign every prefab once in the Inspector; all other systems look up prefabs here.
-/// PrefabGridUI reads from this registry to populate its grid.
-/// </summary>
 public class PrefabRegistry : MonoBehaviour
 {
     public static PrefabRegistry Instance { get; private set; }
@@ -18,8 +12,6 @@ public class PrefabRegistry : MonoBehaviour
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
     }
-
-    /// <summary>Find a prefab by its name. Returns null if not found.</summary>
     public GameObject GetPrefabByName(string prefabName)
     {
         foreach (var item in items)
@@ -29,7 +21,5 @@ public class PrefabRegistry : MonoBehaviour
         Debug.LogWarning($"[PrefabRegistry] Prefab '{prefabName}' not found.");
         return null;
     }
-
-    /// <summary>Get all registered items (read-only view).</summary>
     public IReadOnlyList<PrefabItem> GetItems() => items;
 }

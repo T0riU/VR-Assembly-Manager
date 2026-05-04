@@ -27,35 +27,32 @@ MonoBehaviour:
   deletePartAction: {fileID: -5358426683356137060, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
   deleteModeClose: {fileID: -6587402719425216163, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
   enterMenuMode: {fileID: 3041141656188675954, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  suspendAction: {fileID: -5513279004605400009, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
+  disassembleAction: {fileID: -5979196383444258219, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
   parametersNavigateAction: {fileID: 5357125287949631926, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
   snapEditNavigateAction: {fileID: 5357125287949631926, guid: 6a322ff55c38efa479ab2ea851aefea3, type: 3}
   snapDistance: 0.06
   snapAngle: 35
-  snapPointMaterials:
-  - {fileID: 2100000, guid: c3aa231b96983c94f8f39bca59ffb8e6, type: 2}
-  - {fileID: 2100000, guid: a542cf3e063190e4b9668dc67e48c784, type: 2}
-  - {fileID: 2100000, guid: 58c861ba4aa62084aadeca3e0734e852, type: 2}
-  - {fileID: 2100000, guid: b2ea9e62fd94611439ed6904e7388d38, type: 2}
-  - {fileID: 2100000, guid: 78cf158905a8760479674306237b382f, type: 2}
-  - {fileID: 2100000, guid: cbf93e648d0d4fd4faf93db0be2309a2, type: 2}
-  - {fileID: 2100000, guid: 14a1e0463f6ba6c4c931ac546ec40756, type: 2}
   frozenPartAlpha: 0.3
-  snapPointRadius: 0.3
   inactiveSnapAlpha: 0.4
   snapGizmoPrefab: {fileID: 5568138498837684802, guid: 912a456d5cd5e4f469d472fc5ae01868, type: 3}
-  assemblyTimeLimit: 120
+  socketPrefab: {fileID: 1005022602553758758, guid: 4f5fceb69e6458b4c862601625d07175, type: 3}
   highlightColor: {r: 0.10196078, g: 0.93133, b: 1, a: 1}
   errorColor: {r: 1, g: 0.5881628, b: 0.18039215, a: 1}
   deleteHighlightColor: {r: 1, g: 0.3, b: 0.1, a: 1}
   pulseSpeed: 2
+  orderLabelHeightOffset: 1
+  spawnDistance: 0.5
+  spawnHorizontalSpread: 0.1
+  spawnVerticalSpread: 0.05
+  partsParentTag: Parts
+  menuSpawnDistance: 1.5
+  locomotionTag: Player
+  notificationDuration: 5
+  explosionForce: 5
+  explosionRadius: 2
+  explosionUpward: 1
   snapHapticAmplitude: 0.15
   snapHapticDuration: 0.06
   errorHapticAmplitude: 0.45
   errorHapticDuration: 0.25
-  orderLabelHeightOffset: 1
-  spawnDistance: -2
-  partsParentTag: Parts
-  toggleCalloutsAction: {fileID: 0}
-  menuSpawnDistance: 1.5
-  locomotionTag: Player
-  notificationDuration: 5
